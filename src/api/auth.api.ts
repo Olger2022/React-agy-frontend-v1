@@ -1,0 +1,28 @@
+import { apiClient, actuatorClient } from './client';
+import type { AuthResponse, BackendHealth, LoginRequest, UserDto } from '../types';
+
+export const authApi = {
+  login: async (credentials: LoginRequest): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>('/auth/login', credentials);
+    return res.data;
+  },
+
+  logout: async (): Promise<{ message: string }> => {
+    const res = await apiClient.post<{ message: string }>('/auth/logout');
+    return res.data;
+  },
+
+  getMe: async (): Promise<UserDto> => {
+    const res = await apiClient.get<UserDto>('/auth/me');
+    return res.data;
+  },
+
+  checkHealth: async (): Promise<BackendHealth> => {
+    try {
+      const res = await actuatorClient.get<BackendHealth>('/health');
+      return res.data;
+    } catch {
+      return { status: 'DOWN' };
+    }
+  },
+};

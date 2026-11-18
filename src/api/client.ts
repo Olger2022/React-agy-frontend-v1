@@ -1,0 +1,37 @@
+import axios from 'axios';
+import type { AxiosError } from 'axios';
+import type { ApiErrorResponse } from '../types';
+
+export const apiClient = axios.create({
+  baseURL: '/api',
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 10000,
+});
+
+export const actuatorClient = axios.create({
+  baseURL: '/actuator',
+  timeout: 5000,
+});
+
+export function extractErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const axiosErr = error as AxiosError<ApiErrorResponse>;
+    if (axiosErr.response?.data?.message) {
+      return axiosErr.response.data.message;
+    }
+    if (axiosErr.response?.data?.error) {
+      return `${axiosErr.response.data.error} (${axiosErr.response.status})`;
+    }
+    if (axiosErr.message === 'Network Error') {
+      return 'No se pudo conectar con el backend de Spring Boot en http://localhost:8080. ¿Está iniciado?';
+    }
+    return axiosErr.message || 'Error en la petición al servidor';
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return 'Ocurrió un error inesperado';
+}

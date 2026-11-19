@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { customerApi } from '../api/customer.api';
 import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import type { CustomerDto } from '../types';
 import { CustomerModal } from '../components/customers/CustomerModal';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import {
   Users,
   UserPlus,
@@ -14,32 +16,33 @@ import {
   ShieldAlert,
   Phone,
   Mail,
-  AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
 
 export const CustomersPage: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
+  const { showToast } = useToast();
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerDto | null>(null);
 
+  // Styled Confirm Dialog state
+  const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+  const [customerToDelete, setCustomerToDelete] = useState<CustomerDto | null>(null);
+  const [deleting, setDeleting] = useState<boolean>(false);
+
   const fetchCustomers = async () => {
     if (!isAuthenticated) return;
     setLoading(true);
-    setError(null);
     try {
       const data = await customerApi.getAll();
       setCustomers(data);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al cargar clientes');
     } finally {
       setLoading(false);
     }
@@ -63,27 +66,57 @@ export const CustomersPage: React.FC = () => {
     if (selectedCustomer?.id) {
       const updated = await customerApi.update(selectedCustomer.id, data);
       setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-      setSuccess(`Cliente ${updated.name} ${updated.lastname} actualizado correctamente.`);
+      showToast(
+        `Cliente "${updated.name} ${updated.lastname}" modificado exitosamente.`,
+        'success',
+        'Cliente Modificado',
+        5000
+      );
     } else {
       const created = await customerApi.create(data);
       setCustomers((prev) => [created, ...prev]);
-      setSuccess(`Cliente ${created.name} ${created.lastname} creado con ID #${created.id}.`);
+      showToast(
+        `Cliente "${created.name} ${created.lastname}" creado con ID #${created.id}.`,
+        'success',
+        'Cliente Creado',
+        5000
+      );
     }
   };
 
-  const handleDelete = async (id: number, name: string) => {
+  const handleRequestDelete = (customer: CustomerDto) => {
     if (!isAdmin) {
-      setError('Operación restringida: Solo usuarios con rol ROLE_ADMIN pueden eliminar clientes.');
+      showToast(
+        'Solo los administradores (ROLE_ADMIN) tienen permisos para eliminar clientes.',
+        'warning',
+        'Permiso Denegado',
+        5000
+      );
       return;
     }
-    if (!window.confirm(`¿Estás seguro de eliminar permanentemente a ${name}?`)) return;
+    setCustomerToDelete(customer);
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!customerToDelete?.id) return;
+
+    setDeleting(true);
     try {
-      await customerApi.delete(id);
-      setSuccess(`Cliente ${name} eliminado correctamente.`);
-      setCustomers((prev) => prev.filter((c) => c.id !== id));
+      await customerApi.delete(customerToDelete.id);
+      showToast(
+        `El cliente "${customerToDelete.name} ${customerToDelete.lastname}" ha sido eliminado.`,
+        'success',
+        'Cliente Eliminado',
+        5000
+      );
+      setCustomers((prev) => prev.filter((c) => c.id !== customerToDelete.id));
+      setConfirmOpen(false);
+      setCustomerToDelete(null);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al eliminar cliente');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -128,7 +161,7 @@ export const CustomersPage: React.FC = () => {
           {isAdmin && (
             <button
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
             >
               <UserPlus className="w-4 h-4" />
               <span>Nuevo Cliente</span>
@@ -136,27 +169,6 @@ export const CustomersPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Notifications */}
-      {success && (
-        <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>{success}</span>
-          </div>
-          <button onClick={() => setSuccess(null)} className="text-xs font-bold text-emerald-700">✕</button>
-        </div>
-      )}
-
-      {error && (
-        <div className="flex items-center justify-between p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600" />
-            <span>{error}</span>
-          </div>
-          <button onClick={() => setError(null)} className="text-xs font-bold text-rose-700">✕</button>
-        </div>
-      )}
 
       {/* Role permission info */}
       {!isAuthenticated ? (
@@ -249,16 +261,16 @@ export const CustomersPage: React.FC = () => {
                     </td>
                     {isAdmin && (
                       <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleOpenEdit(c)}
                             title="Editar cliente"
-                            className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => c.id && handleDelete(c.id, `${c.name} ${c.lastname}`)}
+                            onClick={() => handleRequestDelete(c)}
                             title="Eliminar cliente"
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           >
@@ -281,6 +293,21 @@ export const CustomersPage: React.FC = () => {
         onClose={() => setModalOpen(false)}
         onSave={handleSaveCustomer}
         initialData={selectedCustomer}
+      />
+
+      {/* Styled UI Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="¿Eliminar cliente del sistema?"
+        message={`Esta acción eliminará de forma irreversible el registro de "${customerToDelete?.name} ${customerToDelete?.lastname}" (${customerToDelete?.email}).`}
+        confirmLabel="Eliminar definitivamente"
+        cancelLabel="Cancelar"
+        isLoading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setConfirmOpen(false);
+          setCustomerToDelete(null);
+        }}
       />
     </div>
   );

@@ -110,6 +110,27 @@ export const EndpointsPage: React.FC = () => {
 
           <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
+              <span className="px-2.5 py-1 rounded-md font-mono font-bold bg-emerald-100 text-emerald-800">
+                GET
+              </span>
+              <div>
+                <code className="text-sm font-semibold text-slate-900 font-mono">/api/customers/page</code>
+                <p className="text-slate-500 mt-0.5">
+                  Lista paginada de clientes con soporte para <code>page</code>, <code>size</code>, <code>sort</code> y filtro <code>search</code>.
+                </p>
+                <div className="mt-2 text-[11px] font-mono text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
+                  Params: ?page=0&size=10&sort=id,asc&search=john
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-medium">USER, ADMIN</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">200, 401, 403</span>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
               <span className="px-2.5 py-1 rounded-md font-mono font-bold bg-blue-100 text-blue-800">
                 POST
               </span>

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { Lock, Mail, KeyRound, Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login, error, clearError, loading } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -15,6 +17,7 @@ export const LoginPage: React.FC = () => {
     clearError();
     try {
       await login({ email, password });
+      showToast(`¡Sesión iniciada correctamente con ${email}!`, 'success', 'Bienvenido', 5000);
       navigate('/');
     } catch {
       // error handled by context
@@ -25,6 +28,7 @@ export const LoginPage: React.FC = () => {
     clearError();
     try {
       await login({ email: quickEmail, password: quickPass });
+      showToast(`¡Autenticado como ${quickEmail}!`, 'success', 'Bienvenido', 5000);
       navigate('/');
     } catch {
       // error handled by context

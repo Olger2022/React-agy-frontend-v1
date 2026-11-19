@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { UserDto } from '../../types';
-import { X, UserPlus, Save, AlertCircle } from 'lucide-react';
+import { X, UserPlus, Save, AlertCircle, ShieldCheck, UserCheck } from 'lucide-react';
 
 interface UserModalProps {
   isOpen: boolean;
@@ -9,18 +9,20 @@ interface UserModalProps {
   initialData?: UserDto | null;
 }
 
+type RolePreset = 'standard' | 'admin' | 'custom';
+
 export const UserModal: React.FC<UserModalProps> = ({
   isOpen,
   onClose,
   onSave,
   initialData,
 }) => {
-  const [formData, setFormData] = useState<UserDto>({
-    name: '',
-    email: '',
-    password: '',
-    roles: ['ROLE_USER'],
-  });
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [roles, setRoles] = useState<string[]>(['ROLE_USER']);
+  const [preset, setPreset] = useState<RolePreset>('standard');
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -29,15 +31,25 @@ export const UserModal: React.FC<UserModalProps> = ({
 
   useEffect(() => {
     if (initialData) {
-      setFormData({
-        id: initialData.id,
-        name: initialData.name,
-        email: initialData.email,
-        password: '', // do not display hashed password
-        roles: initialData.roles || ['ROLE_USER'],
-      });
+      setName(initialData.name || '');
+      setEmail(initialData.email || '');
+      setPassword(''); // Password blank on edit
+      const initialRoles = initialData.roles || ['ROLE_USER'];
+      setRoles(initialRoles);
+
+      if (initialRoles.includes('ROLE_ADMIN') && initialRoles.includes('ROLE_USER')) {
+        setPreset('admin');
+      } else if (initialRoles.length === 1 && initialRoles[0] === 'ROLE_USER') {
+        setPreset('standard');
+      } else {
+        setPreset('custom');
+      }
     } else {
-      setFormData({ name: '', email: '', password: '', roles: ['ROLE_USER'] });
+      setName('');
+      setEmail('');
+      setPassword('');
+      setRoles(['ROLE_USER']);
+      setPreset('standard');
     }
     setErrors({});
     setApiError(null);
@@ -45,29 +57,41 @@ export const UserModal: React.FC<UserModalProps> = ({
 
   if (!isOpen) return null;
 
+  const handlePresetChange = (selected: RolePreset) => {
+    setPreset(selected);
+    if (selected === 'standard') {
+      setRoles(['ROLE_USER']);
+    } else if (selected === 'admin') {
+      setRoles(['ROLE_ADMIN', 'ROLE_USER']);
+    }
+  };
+
   const handleToggleRole = (role: string) => {
-    const current = formData.roles || [];
-    if (current.includes(role)) {
-      if (current.length === 1) return; // al menos 1 rol
-      setFormData({ ...formData, roles: current.filter((r) => r !== role) });
+    setPreset('custom');
+    if (roles.includes(role)) {
+      if (roles.length === 1) return; // At least one role is required
+      setRoles(roles.filter((r) => r !== role));
     } else {
-      setFormData({ ...formData, roles: [...current, role] });
+      setRoles([...roles, role]);
     }
   };
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
-    if (!formData.name.trim() || formData.name.length < 2 || formData.name.length > 50) {
-      errs.name = 'El nombre debe tener entre 2 y 50 caracteres';
+    if (!name.trim() || name.trim().length < 2 || name.trim().length > 50) {
+      errs.name = 'El nombre debe tener entre 2 y 50 caracteres (Jakarta @Size)';
     }
-    if (!formData.email.trim() || !formData.email.includes('@')) {
-      errs.email = 'Debe ingresar un email válido';
+    if (!email.trim() || !email.includes('@')) {
+      errs.email = 'Debe ingresar un correo electrónico válido (Jakarta @Email)';
     }
-    if (!isEditing && (!formData.password || formData.password.length < 6)) {
-      errs.password = 'La contraseña es obligatoria y debe tener mínimo 6 caracteres';
+    if (!isEditing && (!password || password.length < 6)) {
+      errs.password = 'La contraseña es obligatoria para nuevos usuarios y debe tener mínimo 6 caracteres';
     }
-    if (isEditing && formData.password && formData.password.length < 6) {
-      errs.password = 'La contraseña debe tener mínimo 6 caracteres si deseas cambiarla';
+    if (isEditing && password && password.length < 6) {
+      errs.password = 'Si cambias la contraseña, debe contener al menos 6 caracteres';
+    }
+    if (roles.length === 0) {
+      errs.roles = 'Debes asignar al menos un rol al usuario';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -79,8 +103,18 @@ export const UserModal: React.FC<UserModalProps> = ({
 
     setSubmitting(true);
     setApiError(null);
+
+    const payload: UserDto = {
+      ...(initialData?.id ? { id: initialData.id } : {}),
+      name: name.trim(),
+      email: email.trim(),
+      roles: roles,
+      // Only include password if provided; omit or undefined prevents Jakarta @Size failure on empty string
+      ...(password.trim() ? { password: password.trim() } : {}),
+    };
+
     try {
-      await onSave(formData);
+      await onSave(payload);
       onClose();
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -95,19 +129,21 @@ export const UserModal: React.FC<UserModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
               {isEditing ? <Save className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-base">
-                {isEditing ? 'Editar Usuario' : 'Nuevo Usuario'}
+                {isEditing ? 'Modificar Usuario' : 'Crear Nuevo Usuario'}
               </h3>
               <p className="text-xs text-slate-500">
-                {isEditing ? `Modificando ID #${initialData?.id}` : 'Creación con cifrado BCrypt y asignación RBAC'}
+                {isEditing
+                  ? `Editando datos y roles de #${initialData?.id} (${initialData?.email})`
+                  : 'Registra un usuario asignando permisos de Administrador o Usuario común'}
               </p>
             </div>
           </div>
@@ -120,7 +156,7 @@ export const UserModal: React.FC<UserModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto">
           {apiError && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -132,9 +168,9 @@ export const UserModal: React.FC<UserModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo *</label>
             <input
               type="text"
-              placeholder="Ej. Roberto Sánchez"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="Ej. Roberto Guzmán"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               className={`w-full px-3.5 py-2 text-sm rounded-xl border ${
                 errors.name ? 'border-rose-300 focus:ring-rose-500' : 'border-slate-300 focus:ring-amber-500'
               } bg-white`}
@@ -146,9 +182,9 @@ export const UserModal: React.FC<UserModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 mb-1">Correo Electrónico *</label>
             <input
               type="email"
-              placeholder="roberto.sanchez@example.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="roberto.guzman@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className={`w-full px-3.5 py-2 text-sm rounded-xl border ${
                 errors.email ? 'border-rose-300 focus:ring-rose-500' : 'border-slate-300 focus:ring-amber-500'
               } bg-white`}
@@ -158,57 +194,106 @@ export const UserModal: React.FC<UserModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Contraseña {isEditing ? '(dejar en blanco para conservar actual)' : '*'}
+              {isEditing ? 'Nueva Contraseña (opcional)' : 'Contraseña de Acceso *'}
             </label>
             <input
               type="password"
-              placeholder={isEditing ? '••••••••' : 'Mínimo 6 caracteres'}
-              value={formData.password || ''}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder={isEditing ? 'Dejar en blanco para conservar actual' : 'Mínimo 6 caracteres'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className={`w-full px-3.5 py-2 text-sm rounded-xl border ${
                 errors.password ? 'border-rose-300 focus:ring-rose-500' : 'border-slate-300 focus:ring-amber-500'
               } bg-white`}
             />
-            {errors.password && <p className="text-[11px] text-rose-600 mt-1">{errors.password}</p>}
+            {errors.password ? (
+              <p className="text-[11px] text-rose-600 mt-1">{errors.password}</p>
+            ) : isEditing ? (
+              <p className="text-[11px] text-slate-400 mt-1">
+                Déjalo vacío si no deseas modificar la contraseña existente.
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-400 mt-1">
+                El backend de Spring Boot la cifrará con BCrypt antes de almacenarla.
+              </p>
+            )}
           </div>
 
+          {/* Role Selection Presets */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-2">Roles del Sistema</label>
-            <div className="grid grid-cols-2 gap-3">
-              <label
-                onClick={() => handleToggleRole('ROLE_USER')}
-                className={`cursor-pointer p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
-                  formData.roles?.includes('ROLE_USER')
-                    ? 'border-indigo-500 bg-indigo-50/50 text-indigo-900 font-semibold'
-                    : 'border-slate-200 bg-white text-slate-600'
-                }`}
-              >
-                <span>ROLE_USER</span>
-                <input
-                  type="checkbox"
-                  checked={formData.roles?.includes('ROLE_USER')}
-                  readOnly
-                  className="rounded text-indigo-600"
-                />
-              </label>
+            <label className="block text-xs font-semibold text-slate-700 mb-2">
+              Tipo de Usuario y Roles Asignados *
+            </label>
 
-              <label
-                onClick={() => handleToggleRole('ROLE_ADMIN')}
-                className={`cursor-pointer p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
-                  formData.roles?.includes('ROLE_ADMIN')
-                    ? 'border-amber-500 bg-amber-50/50 text-amber-900 font-semibold'
-                    : 'border-slate-200 bg-white text-slate-600'
+            <div className="grid grid-cols-2 gap-2.5 mb-3">
+              <button
+                type="button"
+                onClick={() => handlePresetChange('standard')}
+                className={`p-3 rounded-xl border-2 text-left transition-all ${
+                  preset === 'standard'
+                    ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'
                 }`}
               >
-                <span>ROLE_ADMIN</span>
-                <input
-                  type="checkbox"
-                  checked={formData.roles?.includes('ROLE_ADMIN')}
-                  readOnly
-                  className="rounded text-amber-600"
-                />
-              </label>
+                <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <UserCheck className="w-4 h-4 text-indigo-600" />
+                  <span>Usuario Común</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Rol estándar: lectura de clientes.
+                </p>
+                <span className="inline-block mt-2 text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
+                  ROLE_USER
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handlePresetChange('admin')}
+                className={`p-3 rounded-xl border-2 text-left transition-all ${
+                  preset === 'admin'
+                    ? 'border-amber-600 bg-amber-50/70 text-amber-950 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  <span>Administrador</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Acceso total: clientes y usuarios.
+                </p>
+                <span className="inline-block mt-2 text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">
+                  ROLE_ADMIN + USER
+                </span>
+              </button>
             </div>
+
+            {/* Individual Role Checkboxes */}
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p className="text-[11px] font-semibold text-slate-600">Configuración manual de roles:</p>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roles.includes('ROLE_USER')}
+                    onChange={() => handleToggleRole('ROLE_USER')}
+                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>ROLE_USER</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roles.includes('ROLE_ADMIN')}
+                    onChange={() => handleToggleRole('ROLE_ADMIN')}
+                    className="rounded text-amber-600 focus:ring-amber-500"
+                  />
+                  <span>ROLE_ADMIN</span>
+                </label>
+              </div>
+            </div>
+            {errors.roles && <p className="text-[11px] text-rose-600 mt-1">{errors.roles}</p>}
           </div>
 
           {/* Footer Actions */}
@@ -216,14 +301,14 @@ export const UserModal: React.FC<UserModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{submitting ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Crear Usuario'}</span>

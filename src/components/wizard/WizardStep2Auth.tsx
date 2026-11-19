@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import {
   ShieldAlert,
   ArrowRight,
@@ -20,17 +21,16 @@ interface Step2Props {
 export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
   const { user, isAuthenticated, login, logout, checkSession, loading, error, clearError } =
     useAuth();
+  const { showToast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const handleQuickLogin = async (quickEmail: string, quickPass: string) => {
     clearError();
-    setActionSuccess(null);
     try {
       await login({ email: quickEmail, password: quickPass });
-      setActionSuccess(`¡Autenticado con éxito como ${quickEmail}!`);
+      showToast(`¡Sesión iniciada correctamente como ${quickEmail}!`, 'success', 'Autenticación Exitosa', 5000);
     } catch {
       // Error handled by AuthContext
     }
@@ -40,10 +40,9 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
     e.preventDefault();
     if (!email || !password) return;
     clearError();
-    setActionSuccess(null);
     try {
       await login({ email, password });
-      setActionSuccess(`¡Sesión iniciada correctamente con ${email}!`);
+      showToast(`¡Bienvenido! Sesión iniciada con ${email}.`, 'success', 'Autenticación Exitosa', 5000);
       setEmail('');
       setPassword('');
     } catch {
@@ -52,9 +51,8 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
   };
 
   const handleLogout = async () => {
-    setActionSuccess(null);
     await logout();
-    setActionSuccess('Sesión cerrada y cookie eliminada');
+    showToast('Sesión cerrada y cookie HttpOnly invalidada.', 'info', 'Sesión Finalizada', 5000);
   };
 
   return (
@@ -83,14 +81,6 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
             </button>
           )}
         </div>
-
-        {/* Feedback messages */}
-        {actionSuccess && (
-          <div className="mt-6 flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>{actionSuccess}</span>
-          </div>
-        )}
 
         {error && (
           <div className="mt-6 flex items-center gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
@@ -144,7 +134,10 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
                 Cookie <code>token</code> validada por Spring Security en cada petición
               </span>
               <button
-                onClick={() => checkSession()}
+                onClick={() => {
+                  checkSession();
+                  showToast('Sesión verificada contra /api/auth/me', 'info', 'Estado Actualizado', 3000);
+                }}
                 className="text-indigo-600 hover:text-indigo-700 font-medium inline-flex items-center gap-1"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> Re-verificar /api/auth/me

@@ -1,9 +1,21 @@
 import { apiClient } from './client';
-import type { CustomerDto } from '../types';
+import type { CustomerDto, PageResponse, PageRequestParams } from '../types';
 
 export const customerApi = {
   getAll: async (): Promise<CustomerDto[]> => {
     const res = await apiClient.get<CustomerDto[]>('/customers');
+    return res.data;
+  },
+
+  getPage: async (params?: PageRequestParams): Promise<PageResponse<CustomerDto>> => {
+    const res = await apiClient.get<PageResponse<CustomerDto>>('/customers/page', {
+      params: {
+        page: params?.page ?? 0,
+        size: params?.size ?? 10,
+        sort: params?.sort ?? 'id,asc',
+        ...(params?.search ? { search: params.search } : {}),
+      },
+    });
     return res.data;
   },
 

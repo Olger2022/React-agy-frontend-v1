@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { customerApi } from '../../api/customer.api';
 import { extractErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type { CustomerDto } from '../../types';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import {
   UserPlus,
   Search,
   Trash2,
-  CheckCircle2,
-  AlertCircle,
   ArrowRight,
   ArrowLeft,
   RefreshCw,
@@ -24,12 +24,11 @@ interface Step3Props {
 
 export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) => {
   const { isAuthenticated, isAdmin, user } = useAuth();
+  const { showToast } = useToast();
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   // Sub-wizard state for creating a new customer
   const [showSubWizard, setShowSubWizard] = useState<boolean>(false);
@@ -42,18 +41,22 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
   });
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Styled Confirm Dialog state
+  const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+  const [customerToDelete, setCustomerToDelete] = useState<CustomerDto | null>(null);
+  const [deleting, setDeleting] = useState<boolean>(false);
+
   const fetchCustomers = async () => {
     if (!isAuthenticated) {
       setCustomers([]);
       return;
     }
     setLoading(true);
-    setError(null);
     try {
       const data = await customerApi.getAll();
       setCustomers(data);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al cargar clientes');
     } finally {
       setLoading(false);
     }
@@ -63,39 +66,57 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
     fetchCustomers();
   }, [isAuthenticated]);
 
-  const handleDelete = async (id: number, name: string) => {
+  const handleRequestDelete = (customer: CustomerDto) => {
     if (!isAdmin) {
-      setError('Solo usuarios con rol ROLE_ADMIN pueden eliminar clientes (HTTP 403)');
+      showToast('Solo usuarios con rol ROLE_ADMIN pueden eliminar clientes (HTTP 403)', 'warning', 'Permiso Denegado');
       return;
     }
-    if (!window.confirm(`¿Estás seguro de eliminar a ${name}?`)) return;
+    setCustomerToDelete(customer);
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!customerToDelete?.id) return;
+    setDeleting(true);
     try {
-      await customerApi.delete(id);
-      setSuccess(`Cliente ${name} eliminado correctamente`);
-      setCustomers((prev) => prev.filter((c) => c.id !== id));
+      await customerApi.delete(customerToDelete.id);
+      showToast(
+        `Cliente "${customerToDelete.name} ${customerToDelete.lastname}" eliminado correctamente.`,
+        'success',
+        'Cliente Eliminado',
+        5000
+      );
+      setCustomers((prev) => prev.filter((c) => c.id !== customerToDelete.id));
+      setConfirmOpen(false);
+      setCustomerToDelete(null);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al eliminar cliente');
+    } finally {
+      setDeleting(false);
     }
   };
 
   const handleSubWizardSubmit = async () => {
     if (!isAdmin) {
-      setError('Operación restringida: Solo usuarios con rol ROLE_ADMIN pueden crear clientes.');
+      showToast('Operación restringida: Solo usuarios con rol ROLE_ADMIN pueden crear clientes.', 'error', 'Acción Denegada');
       return;
     }
 
     setSubmitting(true);
-    setError(null);
     try {
       const created = await customerApi.create(formData);
-      setSuccess(`¡Cliente "${created.name} ${created.lastname}" creado exitosamente con ID #${created.id}!`);
+      showToast(
+        `¡Cliente "${created.name} ${created.lastname}" creado exitosamente con ID #${created.id}!`,
+        'success',
+        'Cliente Registrado',
+        5000
+      );
       setCustomers((prev) => [created, ...prev]);
       setShowSubWizard(false);
       setSubStep(1);
       setFormData({ name: '', lastname: '', email: '', phone: '' });
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al crear cliente');
     } finally {
       setSubmitting(false);
     }
@@ -150,27 +171,6 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
             )}
           </div>
         </div>
-
-        {/* Alerts */}
-        {success && (
-          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>{success}</span>
-            </div>
-            <button onClick={() => setSuccess(null)} className="text-emerald-700 text-xs font-bold">✕</button>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600" />
-              <span>{error}</span>
-            </div>
-            <button onClick={() => setError(null)} className="text-rose-700 text-xs font-bold">✕</button>
-          </div>
-        )}
 
         {/* RBAC Notice */}
         {!isAuthenticated ? (
@@ -382,7 +382,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
                       {isAdmin && (
                         <td className="px-4 py-3 text-right">
                           <button
-                            onClick={() => c.id && handleDelete(c.id, `${c.name} ${c.lastname}`)}
+                            onClick={() => handleRequestDelete(c)}
                             title="Eliminar cliente (ROLE_ADMIN)"
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           >
@@ -417,6 +417,21 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
           </button>
         </div>
       </div>
+
+      {/* Styled UI Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="¿Eliminar cliente del sistema?"
+        message={`Esta acción eliminará de forma irreversible el registro de "${customerToDelete?.name} ${customerToDelete?.lastname}" (${customerToDelete?.email}).`}
+        confirmLabel="Eliminar definitivamente"
+        cancelLabel="Cancelar"
+        isLoading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setConfirmOpen(false);
+          setCustomerToDelete(null);
+        }}
+      />
     </div>
   );
 };

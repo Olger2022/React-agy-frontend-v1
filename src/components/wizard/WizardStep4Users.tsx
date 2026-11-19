@@ -2,19 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { userApi } from '../../api/user.api';
 import { extractErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type { UserDto } from '../../types';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import {
   UserPlus,
   ShieldAlert,
   Trash2,
-  CheckCircle2,
-  AlertCircle,
   ArrowRight,
   ArrowLeft,
   RefreshCw,
   KeyRound,
   Send,
   Sparkles,
+  ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 
 interface Step4Props {
@@ -24,11 +26,10 @@ interface Step4Props {
 
 export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
   const { isAdmin, user: currentUser, login } = useAuth();
+  const { showToast } = useToast();
 
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   // Sub-wizard state for creating new user
   const [showSubWizard, setShowSubWizard] = useState<boolean>(false);
@@ -41,18 +42,22 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
   });
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Styled Confirm Dialog state
+  const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+  const [userToDelete, setUserToDelete] = useState<UserDto | null>(null);
+  const [deleting, setDeleting] = useState<boolean>(false);
+
   const fetchUsers = async () => {
     if (!isAdmin) {
       setUsers([]);
       return;
     }
     setLoading(true);
-    setError(null);
     try {
       const data = await userApi.getAll();
       setUsers(data);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al cargar usuarios');
     } finally {
       setLoading(false);
     }
@@ -62,19 +67,39 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
     fetchUsers();
   }, [isAdmin]);
 
-  const handleDelete = async (id: number, name: string) => {
-    if (currentUser?.id === id) {
-      setError('Por seguridad, no puedes eliminar tu propio usuario activo.');
+  const handleRequestDelete = (user: UserDto) => {
+    if (currentUser?.id === user.id) {
+      showToast(
+        'Por seguridad, no puedes eliminar tu propio usuario activo.',
+        'warning',
+        'Acción Denegada',
+        5000
+      );
       return;
     }
-    if (!window.confirm(`¿Estás seguro de eliminar el usuario "${name}"?`)) return;
+    setUserToDelete(user);
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!userToDelete?.id) return;
+
+    setDeleting(true);
     try {
-      await userApi.delete(id);
-      setSuccess(`Usuario ${name} eliminado correctamente`);
-      setUsers((prev) => prev.filter((u) => u.id !== id));
+      await userApi.delete(userToDelete.id);
+      showToast(
+        `Usuario "${userToDelete.name}" (${userToDelete.email}) eliminado correctamente.`,
+        'success',
+        'Usuario Eliminado',
+        5000
+      );
+      setUsers((prev) => prev.filter((u) => u.id !== userToDelete.id));
+      setConfirmOpen(false);
+      setUserToDelete(null);
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al eliminar usuario');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -90,16 +115,20 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
 
   const handleSubWizardSubmit = async () => {
     setSubmitting(true);
-    setError(null);
     try {
       const created = await userApi.create(formData);
-      setSuccess(`¡Usuario "${created.name}" registrado con éxito!`);
+      showToast(
+        `¡Usuario "${created.name}" registrado con éxito con roles [${created.roles?.join(', ')}]!`,
+        'success',
+        'Usuario Creado',
+        5000
+      );
       setUsers((prev) => [created, ...prev]);
       setShowSubWizard(false);
       setSubStep(1);
       setFormData({ name: '', email: '', password: '', roles: ['ROLE_USER'] });
     } catch (err) {
-      setError(extractErrorMessage(err));
+      showToast(extractErrorMessage(err), 'error', 'Error al crear usuario');
     } finally {
       setSubmitting(false);
     }
@@ -145,27 +174,6 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
             </div>
           )}
         </div>
-
-        {/* Alerts */}
-        {success && (
-          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>{success}</span>
-            </div>
-            <button onClick={() => setSuccess(null)} className="text-emerald-700 text-xs font-bold">✕</button>
-          </div>
-        )}
-
-        {error && (
-          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600" />
-              <span>{error}</span>
-            </div>
-            <button onClick={() => setError(null)} className="text-rose-700 text-xs font-bold">✕</button>
-          </div>
-        )}
 
         {/* Security Access Warning if not Admin */}
         {!isAdmin && (
@@ -306,8 +314,11 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-xs">ROLE_USER</p>
-                      <p className="text-[11px] text-slate-500">Acceso a lectura de clientes</p>
+                      <div className="flex items-center gap-1.5 font-bold text-xs">
+                        <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>ROLE_USER</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Usuario común: lectura de clientes</p>
                     </div>
                     <input
                       type="checkbox"
@@ -326,8 +337,11 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-xs">ROLE_ADMIN</p>
-                      <p className="text-[11px] text-slate-500">Acceso total a clientes y usuarios</p>
+                      <div className="flex items-center gap-1.5 font-bold text-xs">
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+                        <span>ROLE_ADMIN</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Administrador total del sistema</p>
                     </div>
                     <input
                       type="checkbox"
@@ -409,7 +423,7 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
-                          onClick={() => u.id && handleDelete(u.id, u.name)}
+                          onClick={() => handleRequestDelete(u)}
                           disabled={currentUser?.id === u.id}
                           title={currentUser?.id === u.id ? 'No puedes eliminarte a ti mismo' : 'Eliminar usuario'}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-20"
@@ -444,6 +458,21 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
           </button>
         </div>
       </div>
+
+      {/* Styled UI Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="¿Eliminar usuario del sistema?"
+        message={`Esta acción eliminará de forma irreversible la cuenta de "${userToDelete?.name}" (${userToDelete?.email}).`}
+        confirmLabel="Eliminar definitivamente"
+        cancelLabel="Cancelar"
+        isLoading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          setConfirmOpen(false);
+          setUserToDelete(null);
+        }}
+      />
     </div>
   );
 };

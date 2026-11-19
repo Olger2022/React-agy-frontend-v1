@@ -133,16 +133,16 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                 Paso 3 de 5
               </span>
-              <h2 className="text-xl font-bold text-slate-900">Módulo de Clientes (/api/customers)</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Módulo de Clientes (/api/customers)</h2>
             </div>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Consulta de datos para cualquier usuario autenticado y creación/edición asistida para administradores.
             </p>
           </div>
@@ -151,7 +151,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
             <button
               onClick={fetchCustomers}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Refrescar</span>
@@ -163,7 +163,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
                   setShowSubWizard(!showSubWizard);
                   setSubStep(1);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 rounded-xl shadow-xs transition-all cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{showSubWizard ? 'Cerrar Asistente' : 'Nuevo Cliente (Paso a Paso)'}</span>
@@ -174,18 +174,18 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
         {/* RBAC Notice */}
         {!isAuthenticated ? (
-          <div className="mt-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="mt-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-3">
+            <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Requiere Autenticación (HTTP 401)</p>
-              <p className="text-xs text-amber-800 mt-0.5">
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
                 Los endpoints de clientes están protegidos por Spring Security. Regresa al Paso 2 e inicia sesión como Administrador o Usuario Estándar.
               </p>
             </div>
           </div>
         ) : !isAdmin ? (
-          <div className="mt-6 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-blue-600 shrink-0" />
+          <div className="mt-6 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs flex items-center gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <span>
               Conectado como <strong>{user?.name} (ROLE_USER)</strong>: Tienes permiso de consulta (`GET`), pero los botones de creación y eliminación están restringidos a `ROLE_ADMIN`.
             </span>
@@ -194,46 +194,46 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
         {/* SUB-WIZARD FOR CUSTOMER CREATION */}
         {showSubWizard && isAdmin && (
-          <div className="mt-6 p-6 rounded-2xl bg-indigo-50/60 border-2 border-indigo-200 animate-fadeIn">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-indigo-200/60">
+          <div className="mt-6 p-6 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800 animate-fadeIn">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-indigo-200/60 dark:border-indigo-800/60">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-slate-900 text-base">Asistente de Registro de Cliente</h3>
+                <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="font-bold text-slate-900 dark:text-white text-base">Asistente de Registro de Cliente</h3>
               </div>
               <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className={`px-2 py-0.5 rounded ${subStep === 1 ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>1. Nombres</span>
+                <span className={`px-2 py-0.5 rounded ${subStep === 1 ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>1. Nombres</span>
                 &rarr;
-                <span className={`px-2 py-0.5 rounded ${subStep === 2 ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>2. Contacto</span>
+                <span className={`px-2 py-0.5 rounded ${subStep === 2 ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>2. Contacto</span>
                 &rarr;
-                <span className={`px-2 py-0.5 rounded ${subStep === 3 ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>3. Confirmar</span>
+                <span className={`px-2 py-0.5 rounded ${subStep === 3 ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>3. Confirmar</span>
               </div>
             </div>
 
             {subStep === 1 && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Ingresa el nombre y apellido del cliente (validación Jakarta: mínimo 2 caracteres).
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Nombre *</label>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre *</label>
                     <input
                       type="text"
                       placeholder="Ej. Roberto"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Apellido *</label>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Apellido *</label>
                     <input
                       type="text"
                       placeholder="Ej. Morales"
                       value={formData.lastname}
                       onChange={(e) => setFormData({ ...formData, lastname: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                       required
                     />
                   </div>
@@ -243,7 +243,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
                   <button
                     disabled={formData.name.trim().length < 2 || formData.lastname.trim().length < 2}
                     onClick={() => setSubStep(2)}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     Siguiente: Datos de Contacto &rarr;
                   </button>
@@ -253,29 +253,29 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
             {subStep === 2 && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Ingresa el correo electrónico (único en la base de datos) y el teléfono opcional.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Email *</label>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Email *</label>
                     <input
                       type="email"
                       placeholder="roberto.morales@example.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Teléfono (opcional)</label>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Teléfono (opcional)</label>
                     <input
                       type="text"
                       placeholder="555-0199"
                       value={formData.phone || ''}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     />
                   </div>
                 </div>
@@ -283,14 +283,14 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
                 <div className="flex justify-between pt-3">
                   <button
                     onClick={() => setSubStep(1)}
-                    className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-lg"
+                    className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     &larr; Volver
                   </button>
                   <button
                     disabled={!formData.email.includes('@')}
                     onClick={() => setSubStep(3)}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     Siguiente: Revisar Payload JSON &rarr;
                   </button>
@@ -300,24 +300,24 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
             {subStep === 3 && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Verifica el objeto JSON que será enviado a <code>POST /api/customers</code>:
                 </p>
-                <pre className="p-3.5 rounded-xl bg-slate-900 text-indigo-300 font-mono text-xs overflow-x-auto">
+                <pre className="p-3.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-indigo-300 font-mono text-xs overflow-x-auto border border-slate-800">
                   {JSON.stringify(formData, null, 2)}
                 </pre>
 
                 <div className="flex justify-between items-center pt-3">
                   <button
                     onClick={() => setSubStep(2)}
-                    className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-lg"
+                    className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     &larr; Volver a editar
                   </button>
                   <button
                     onClick={handleSubWizardSubmit}
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs"
+                    className="inline-flex items-center gap-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submitting ? 'Enviando a Spring Boot...' : 'Crear Cliente en Spring Boot'}</span>
@@ -332,23 +332,23 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
         <div className="mt-6">
           <div className="flex items-center justify-between gap-4 mb-4">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar cliente por nombre o email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white transition-all"
+                className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all"
               />
             </div>
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
               {filteredCustomers.length} cliente{filteredCustomers.length !== 1 ? 's' : ''} cargados
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-left text-sm text-slate-600">
-              <thead className="bg-slate-50 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3">ID</th>
                   <th className="px-4 py-3">Nombre Completo</th>
@@ -357,34 +357,34 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
                   {isAdmin && <th className="px-4 py-3 text-right">Acciones</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {loading ? (
                   <tr>
-                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 text-xs">
+                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
                       Cargando clientes desde Spring Boot...
                     </td>
                   </tr>
                 ) : filteredCustomers.length === 0 ? (
                   <tr>
-                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 text-xs">
+                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
                       {isAuthenticated ? 'No se encontraron clientes.' : 'Inicia sesión para visualizar clientes.'}
                     </td>
                   </tr>
                 ) : (
                   filteredCustomers.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs text-slate-400">#{c.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900">
+                    <tr key={c.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">#{c.id}</td>
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
                         {c.name} {c.lastname}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{c.email}</td>
-                      <td className="px-4 py-3 text-xs text-slate-500">{c.phone || '-'}</td>
+                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{c.email}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{c.phone || '-'}</td>
                       {isAdmin && (
                         <td className="px-4 py-3 text-right">
                           <button
                             onClick={() => handleRequestDelete(c)}
                             title="Eliminar cliente (ROLE_ADMIN)"
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -399,10 +399,10 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
         </div>
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100">
+        <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
           <button
             onClick={onPrev}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-xl transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Paso Anterior</span>
@@ -410,7 +410,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
           <button
             onClick={onNext}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm hover:shadow transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-medium text-sm rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
           >
             <span>Continuar al Paso 4: Módulo de Usuarios</span>
             <ArrowRight className="w-4 h-4" />

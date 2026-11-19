@@ -71,31 +71,35 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     switch (type) {
       case 'success':
         return {
-          container: 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-emerald-900/10',
-          bar: 'bg-emerald-500',
-          icon: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />,
+          container:
+            'bg-emerald-50 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100 shadow-emerald-900/10 dark:shadow-black/40',
+          bar: 'bg-emerald-500 dark:bg-emerald-400',
+          icon: <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />,
           defaultTitle: 'Operación Exitosa',
         };
       case 'error':
         return {
-          container: 'bg-rose-50 border-rose-300 text-rose-900 shadow-rose-900/10',
-          bar: 'bg-rose-500',
-          icon: <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />,
+          container:
+            'bg-rose-50 dark:bg-rose-950/95 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-100 shadow-rose-900/10 dark:shadow-black/40',
+          bar: 'bg-rose-500 dark:bg-rose-400',
+          icon: <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />,
           defaultTitle: 'Error',
         };
       case 'warning':
         return {
-          container: 'bg-amber-50 border-amber-300 text-amber-900 shadow-amber-900/10',
-          bar: 'bg-amber-500',
-          icon: <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />,
+          container:
+            'bg-amber-50 dark:bg-amber-950/95 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100 shadow-amber-900/10 dark:shadow-black/40',
+          bar: 'bg-amber-500 dark:bg-amber-400',
+          icon: <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />,
           defaultTitle: 'Advertencia',
         };
       case 'info':
       default:
         return {
-          container: 'bg-indigo-50 border-indigo-300 text-indigo-900 shadow-indigo-900/10',
-          bar: 'bg-indigo-500',
-          icon: <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />,
+          container:
+            'bg-indigo-50 dark:bg-indigo-950/95 border-indigo-300 dark:border-indigo-800 text-indigo-900 dark:text-indigo-100 shadow-indigo-900/10 dark:shadow-black/40',
+          bar: 'bg-indigo-500 dark:bg-indigo-400',
+          icon: <Info className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />,
           defaultTitle: 'Información',
         };
     }
@@ -116,7 +120,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             const style = getStyle(toast.type);
             return (
               <div
-                className={`pointer-events-auto rounded-2xl border p-4 shadow-xl backdrop-blur-md relative overflow-hidden ${style.container}`}
+                className={`pointer-events-auto rounded-2xl border p-4 shadow-xl backdrop-blur-md relative overflow-hidden transition-colors ${style.container}`}
               >
                 <div className="flex items-start gap-3">
                   {style.icon}
@@ -130,7 +134,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   </div>
                   <button
                     onClick={hideToast}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-colors"
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
                     title="Cerrar notificación"
                   >
                     <X className="w-4 h-4" />
@@ -138,7 +142,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 </div>
 
                 {/* 5-second progress bar */}
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/5">
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/5 dark:bg-white/10">
                   <div
                     className={`h-full transition-all duration-75 ${style.bar}`}
                     style={{ width: `${progress}%` }}

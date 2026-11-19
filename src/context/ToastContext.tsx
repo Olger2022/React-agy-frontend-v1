@@ -105,12 +105,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast, hideToast }}>
       {children}
 
-      {/* FLASH MESSAGE TOAST FIXED AT THE TOP */}
+      {/* FLASH MESSAGE TOAST: Positioned cleanly below Navbar (top-20 = 80px, Navbar is h-16 = 64px) */}
       {toast && (
         <aside
           role="status"
           aria-live="polite"
-          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4 pointer-events-none transition-all duration-300 animate-slide-down"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-[70] w-full max-w-lg px-4 pointer-events-none transition-all duration-300 animate-slide-down"
         >
           {(() => {
             const style = getStyle(toast.type);

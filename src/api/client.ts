@@ -22,6 +22,14 @@ export function extractErrorMessage(error: unknown): string {
     if (axiosErr.response?.data?.message) {
       return axiosErr.response.data.message;
     }
+    if (axiosErr.response?.data?.errors) {
+      const fieldMessages = Object.entries(axiosErr.response.data.errors)
+        .map(([field, msg]) => `${field}: ${msg}`)
+        .join(' | ');
+      if (fieldMessages) {
+        return fieldMessages;
+      }
+    }
     if (axiosErr.response?.data?.error) {
       return `${axiosErr.response.data.error} (${axiosErr.response.status})`;
     }

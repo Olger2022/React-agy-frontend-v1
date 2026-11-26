@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { customerApi } from '../api/customer.api';
 import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePaginatedCustomers } from '../hooks/usePaginatedCustomers';
 import type { CustomerDto } from '../types';
 import { CustomerModal } from '../components/customers/CustomerModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { Pagination } from '../components/common/Pagination';
 import {
   Users,
   UserPlus,
@@ -22,9 +24,23 @@ export const CustomersPage: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const { showToast } = useToast();
 
-  const [customers, setCustomers] = useState<CustomerDto[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const {
+    customers,
+    currentPage,
+    totalPages,
+    totalElements,
+    pageSize,
+    searchTerm,
+    debouncedSearch,
+    loading,
+    refresh,
+    handlePageChange,
+    handlePageSizeChange,
+    handleSearchChange,
+    handleAfterCreate,
+    handleAfterUpdate,
+    handleAfterDelete,
+  } = usePaginatedCustomers({ isAuthenticated });
 
   // Modal state
   const [modalOpen, setModalOpen] = useState<boolean>(false);
@@ -34,23 +50,6 @@ export const CustomersPage: React.FC = () => {
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
   const [customerToDelete, setCustomerToDelete] = useState<CustomerDto | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
-
-  const fetchCustomers = async () => {
-    if (!isAuthenticated) return;
-    setLoading(true);
-    try {
-      const data = await customerApi.getAll();
-      setCustomers(data);
-    } catch (err) {
-      showToast(extractErrorMessage(err), 'error', 'Error al cargar clientes');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCustomers();
-  }, [isAuthenticated]);
 
   const handleOpenCreate = () => {
     setSelectedCustomer(null);
@@ -65,7 +64,7 @@ export const CustomersPage: React.FC = () => {
   const handleSaveCustomer = async (data: CustomerDto) => {
     if (selectedCustomer?.id) {
       const updated = await customerApi.update(selectedCustomer.id, data);
-      setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      handleAfterUpdate();
       showToast(
         `Cliente "${updated.name} ${updated.lastname}" modificado exitosamente.`,
         'success',
@@ -74,7 +73,7 @@ export const CustomersPage: React.FC = () => {
       );
     } else {
       const created = await customerApi.create(data);
-      setCustomers((prev) => [created, ...prev]);
+      handleAfterCreate();
       showToast(
         `Cliente "${created.name} ${created.lastname}" creado con ID #${created.id}.`,
         'success',
@@ -110,7 +109,7 @@ export const CustomersPage: React.FC = () => {
         'Cliente Eliminado',
         5000
       );
-      setCustomers((prev) => prev.filter((c) => c.id !== customerToDelete.id));
+      handleAfterDelete();
       setConfirmOpen(false);
       setCustomerToDelete(null);
     } catch (err) {
@@ -119,16 +118,6 @@ export const CustomersPage: React.FC = () => {
       setDeleting(false);
     }
   };
-
-  const filteredCustomers = customers.filter((c) => {
-    const q = searchTerm.toLowerCase();
-    return (
-      c.name.toLowerCase().includes(q) ||
-      c.lastname.toLowerCase().includes(q) ||
-      c.email.toLowerCase().includes(q) ||
-      (c.phone && c.phone.toLowerCase().includes(q))
-    );
-  });
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
@@ -150,9 +139,9 @@ export const CustomersPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={fetchCustomers}
+            onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
             <span>Actualizar</span>
@@ -199,13 +188,13 @@ export const CustomersPage: React.FC = () => {
               type="text"
               placeholder="Buscar por nombre, apellido, correo o teléfono..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
             />
           </div>
 
           <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Mostrando {filteredCustomers.length} de {customers.length} clientes
+            {totalElements} {totalElements === 1 ? 'cliente' : 'clientes'} {debouncedSearch ? 'encontrados' : 'en total'}
           </div>
         </div>
 
@@ -228,14 +217,14 @@ export const CustomersPage: React.FC = () => {
                     Cargando clientes de Spring Boot...
                   </td>
                 </tr>
-              ) : filteredCustomers.length === 0 ? (
+              ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 5 : 4} className="px-6 py-12 text-center text-slate-400 dark:text-slate-500 text-xs">
                     {isAuthenticated ? 'No se encontraron clientes coincidentes.' : 'Debes iniciar sesión para consultar los clientes.'}
                   </td>
                 </tr>
               ) : (
-                filteredCustomers.map((c) => (
+                customers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-6 py-4 font-mono text-xs text-slate-400 dark:text-slate-500">#{c.id}</td>
                     <td className="px-6 py-4">
@@ -285,6 +274,18 @@ export const CustomersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {isAuthenticated && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            loading={loading}
+          />
+        )}
       </div>
 
       {/* Customer Modal */}

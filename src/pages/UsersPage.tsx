@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export const UsersPage: React.FC = () => {
-  const { isAdmin, user: currentUser } = useAuth();
+  const { isAdmin, user: currentUser, checkSession } = useAuth();
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<UserDto[]>([]);
@@ -66,6 +66,9 @@ export const UsersPage: React.FC = () => {
     if (selectedUser?.id) {
       const updated = await userApi.update(selectedUser.id, data);
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      if (currentUser?.id === updated.id) {
+        await checkSession();
+      }
       showToast(
         `Usuario "${updated.name}" actualizado correctamente con sus nuevos permisos.`,
         'success',
@@ -171,7 +174,7 @@ export const UsersPage: React.FC = () => {
           <button
             onClick={fetchUsers}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`} />
             <span>Actualizar</span>

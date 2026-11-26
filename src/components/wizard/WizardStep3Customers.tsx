@@ -1,13 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { customerApi } from '../../api/customer.api';
 import { extractErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { usePaginatedCustomers } from '../../hooks/usePaginatedCustomers';
 import type { CustomerDto } from '../../types';
+import { CustomerModal } from '../customers/CustomerModal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Pagination } from '../common/Pagination';
 import {
   UserPlus,
   Search,
+  Edit2,
   Trash2,
   ArrowRight,
   ArrowLeft,
@@ -26,9 +30,26 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { showToast } = useToast();
 
-  const [customers, setCustomers] = useState<CustomerDto[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const {
+    customers,
+    currentPage,
+    totalPages,
+    totalElements,
+    pageSize,
+    searchTerm,
+    loading,
+    refresh,
+    handlePageChange,
+    handlePageSizeChange,
+    handleSearchChange,
+    handleAfterCreate,
+    handleAfterUpdate,
+    handleAfterDelete,
+  } = usePaginatedCustomers({ isAuthenticated, initialPageSize: 5 });
+
+  // Edit modal state
+  const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerDto | null>(null);
 
   // Sub-wizard state for creating a new customer
   const [showSubWizard, setShowSubWizard] = useState<boolean>(false);
@@ -46,25 +67,26 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
   const [customerToDelete, setCustomerToDelete] = useState<CustomerDto | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
 
-  const fetchCustomers = async () => {
-    if (!isAuthenticated) {
-      setCustomers([]);
+  const handleOpenEdit = (customer: CustomerDto) => {
+    if (!isAdmin) {
+      showToast('Solo usuarios con rol ROLE_ADMIN pueden editar clientes (HTTP 403)', 'warning', 'Permiso Denegado');
       return;
     }
-    setLoading(true);
-    try {
-      const data = await customerApi.getAll();
-      setCustomers(data);
-    } catch (err) {
-      showToast(extractErrorMessage(err), 'error', 'Error al cargar clientes');
-    } finally {
-      setLoading(false);
-    }
+    setSelectedCustomer(customer);
+    setEditModalOpen(true);
   };
 
-  useEffect(() => {
-    fetchCustomers();
-  }, [isAuthenticated]);
+  const handleSaveEdit = async (data: CustomerDto) => {
+    if (selectedCustomer?.id == null) return;
+    const updated = await customerApi.update(selectedCustomer.id, data);
+    handleAfterUpdate();
+    showToast(
+      `Cliente "${updated.name} ${updated.lastname}" modificado exitosamente.`,
+      'success',
+      'Cliente Modificado',
+      5000
+    );
+  };
 
   const handleRequestDelete = (customer: CustomerDto) => {
     if (!isAdmin) {
@@ -86,7 +108,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
         'Cliente Eliminado',
         5000
       );
-      setCustomers((prev) => prev.filter((c) => c.id !== customerToDelete.id));
+      handleAfterDelete();
       setConfirmOpen(false);
       setCustomerToDelete(null);
     } catch (err) {
@@ -111,7 +133,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
         'Cliente Registrado',
         5000
       );
-      setCustomers((prev) => [created, ...prev]);
+      handleAfterCreate();
       setShowSubWizard(false);
       setSubStep(1);
       setFormData({ name: '', lastname: '', email: '', phone: '' });
@@ -121,15 +143,6 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
       setSubmitting(false);
     }
   };
-
-  const filteredCustomers = customers.filter((c) => {
-    const q = searchTerm.toLowerCase();
-    return (
-      c.name.toLowerCase().includes(q) ||
-      c.lastname.toLowerCase().includes(q) ||
-      c.email.toLowerCase().includes(q)
-    );
-  });
 
   return (
     <div className="space-y-6">
@@ -149,9 +162,9 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
           <div className="flex items-center gap-2">
             <button
-              onClick={fetchCustomers}
+              onClick={refresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Refrescar</span>
@@ -187,7 +200,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
           <div className="mt-6 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs flex items-center gap-2.5">
             <ShieldAlert className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <span>
-              Conectado como <strong>{user?.name} (ROLE_USER)</strong>: Tienes permiso de consulta (`GET`), pero los botones de creación y eliminación están restringidos a `ROLE_ADMIN`.
+              Conectado como <strong>{user?.name} (ROLE_USER)</strong>: Tienes permiso de consulta (`GET`), pero los botones de creación, edición y eliminación están restringidos a `ROLE_ADMIN`.
             </span>
           </div>
         ) : null}
@@ -335,66 +348,89 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
               <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Buscar cliente por nombre o email..."
+                placeholder="Buscar cliente por nombre, apellido, email o teléfono..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all"
               />
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              {filteredCustomers.length} cliente{filteredCustomers.length !== 1 ? 's' : ''} cargados
+              {totalElements} cliente{totalElements !== 1 ? 's' : ''} en total
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">Nombre Completo</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Teléfono</th>
-                  {isAdmin && <th className="px-4 py-3 text-right">Acciones</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {loading ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
                   <tr>
-                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
-                      Cargando clientes desde Spring Boot...
-                    </td>
+                    <th className="px-4 py-3">ID</th>
+                    <th className="px-4 py-3">Nombre Completo</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Teléfono</th>
+                    {isAdmin && <th className="px-4 py-3 text-right">Acciones</th>}
                   </tr>
-                ) : filteredCustomers.length === 0 ? (
-                  <tr>
-                    <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
-                      {isAuthenticated ? 'No se encontraron clientes.' : 'Inicia sesión para visualizar clientes.'}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredCustomers.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">#{c.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                        {c.name} {c.lastname}
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
+                        Cargando clientes desde Spring Boot...
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{c.email}</td>
-                      <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{c.phone || '-'}</td>
-                      {isAdmin && (
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => handleRequestDelete(c)}
-                            title="Eliminar cliente (ROLE_ADMIN)"
-                            className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      )}
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : customers.length === 0 ? (
+                    <tr>
+                      <td colSpan={isAdmin ? 5 : 4} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
+                        {isAuthenticated ? 'No se encontraron clientes.' : 'Inicia sesión para visualizar clientes.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    customers.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                        <td className="px-4 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">#{c.id}</td>
+                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
+                          {c.name} {c.lastname}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{c.email}</td>
+                        <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{c.phone || '-'}</td>
+                        {isAdmin && (
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => handleOpenEdit(c)}
+                                title="Editar cliente (ROLE_ADMIN)"
+                                className="p-1.5 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleRequestDelete(c)}
+                                title="Eliminar cliente (ROLE_ADMIN)"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {isAuthenticated && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalElements={totalElements}
+                pageSize={pageSize}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                loading={loading}
+              />
+            )}
           </div>
         </div>
 
@@ -417,6 +453,17 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
           </button>
         </div>
       </div>
+
+      {/* Edit Customer Modal */}
+      <CustomerModal
+        isOpen={editModalOpen}
+        onClose={() => {
+          setEditModalOpen(false);
+          setSelectedCustomer(null);
+        }}
+        onSave={handleSaveEdit}
+        initialData={selectedCustomer}
+      />
 
       {/* Styled UI Confirm Dialog */}
       <ConfirmDialog

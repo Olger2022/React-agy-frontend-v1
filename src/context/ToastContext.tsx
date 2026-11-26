@@ -133,8 +133,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={hideToast}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                    aria-label="Cerrar notificación"
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                     title="Cerrar notificación"
                   >
                     <X className="w-4 h-4" />

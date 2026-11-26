@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { extractErrorMessage } from '../../api/client';
 import type { CustomerDto } from '../../types';
 import { X, UserPlus, Save, AlertCircle } from 'lucide-react';
 
@@ -39,16 +40,21 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
-    if (!formData.name.trim() || formData.name.length < 2 || formData.name.length > 50) {
+    const trimmedName = formData.name.trim();
+    const trimmedLastname = formData.lastname.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedPhone = (formData.phone ?? '').trim();
+
+    if (!trimmedName || trimmedName.length < 2 || trimmedName.length > 50) {
       errs.name = 'El nombre debe tener entre 2 y 50 caracteres (Jakarta @Size)';
     }
-    if (!formData.lastname.trim() || formData.lastname.length < 2 || formData.lastname.length > 50) {
+    if (!trimmedLastname || trimmedLastname.length < 2 || trimmedLastname.length > 50) {
       errs.lastname = 'El apellido debe tener entre 2 y 50 caracteres (Jakarta @Size)';
     }
-    if (!formData.email.trim() || !formData.email.includes('@')) {
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
       errs.email = 'Debe ingresar un email válido (Jakarta @Email)';
     }
-    if (formData.phone && formData.phone.length > 20) {
+    if (trimmedPhone && trimmedPhone.length > 20) {
       errs.phone = 'El teléfono no puede superar los 20 caracteres';
     }
     setErrors(errs);
@@ -61,15 +67,20 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
     setSubmitting(true);
     setApiError(null);
+    const trimmedPhone = (formData.phone ?? '').trim();
+    const payload: CustomerDto = {
+      ...(initialData?.id != null ? { id: initialData.id } : {}),
+      name: formData.name.trim(),
+      lastname: formData.lastname.trim(),
+      email: formData.email.trim(),
+      phone: trimmedPhone || null,
+    };
+
     try {
-      await onSave(formData);
+      await onSave(payload);
       onClose();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setApiError(err.message);
-      } else {
-        setApiError('Error al guardar el cliente');
-      }
+      setApiError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -97,7 +108,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-750 transition-colors"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

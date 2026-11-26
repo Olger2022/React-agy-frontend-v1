@@ -230,7 +230,7 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
             </div>
 
             {/* Custom Credentials Form */}
-            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-850">
+            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50">
               <h4 className="font-semibold text-slate-800 dark:text-slate-200 text-sm mb-3">O ingresa con otras credenciales</h4>
               <form onSubmit={handleCustomLogin} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input

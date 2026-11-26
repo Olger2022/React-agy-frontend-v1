@@ -4,10 +4,12 @@ import { extractErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type { UserDto } from '../../types';
+import { UserModal } from '../users/UserModal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import {
   UserPlus,
   ShieldAlert,
+  Edit2,
   Trash2,
   ArrowRight,
   ArrowLeft,
@@ -25,11 +27,15 @@ interface Step4Props {
 }
 
 export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
-  const { isAdmin, user: currentUser, login } = useAuth();
+  const { isAdmin, user: currentUser, login, checkSession } = useAuth();
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+
+  // Edit / Create modal state
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [selectedUser, setSelectedUser] = useState<UserDto | null>(null);
 
   // Sub-wizard state for creating new user
   const [showSubWizard, setShowSubWizard] = useState<boolean>(false);
@@ -66,6 +72,36 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
   useEffect(() => {
     fetchUsers();
   }, [isAdmin]);
+
+  const handleOpenEdit = (user: UserDto) => {
+    setSelectedUser(user);
+    setModalOpen(true);
+  };
+
+  const handleSaveUser = async (data: UserDto) => {
+    if (selectedUser?.id) {
+      const updated = await userApi.update(selectedUser.id, data);
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      if (currentUser?.id === updated.id) {
+        await checkSession();
+      }
+      showToast(
+        `Usuario "${updated.name}" actualizado correctamente con sus nuevos permisos.`,
+        'success',
+        'Usuario Modificado',
+        5000
+      );
+    } else {
+      const created = await userApi.create(data);
+      setUsers((prev) => [created, ...prev]);
+      showToast(
+        `Usuario "${created.name}" registrado exitosamente con roles [${created.roles?.join(', ')}].`,
+        'success',
+        'Usuario Creado',
+        5000
+      );
+    }
+  };
 
   const handleRequestDelete = (user: UserDto) => {
     if (currentUser?.id === user.id) {
@@ -301,52 +337,72 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
             {subStep === 3 && (
               <div className="space-y-4">
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Selecciona los roles de seguridad que tendrá este usuario en la aplicación:
+                  Selecciona si será un usuario común o un administrador, o ajusta los roles manualmente:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
-                  <label
-                    onClick={() => handleToggleRole('ROLE_USER')}
-                    className={`cursor-pointer p-3.5 rounded-xl border-2 flex items-center justify-between transition-all ${
-                      formData.roles?.includes('ROLE_USER')
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, roles: ['ROLE_USER'] })}
+                    className={`cursor-pointer p-3.5 rounded-xl border-2 text-left transition-all ${
+                      formData.roles?.includes('ROLE_USER') && !formData.roles?.includes('ROLE_ADMIN')
                         ? 'border-indigo-500 dark:border-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center gap-1.5 font-bold text-xs">
-                        <UserCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span>ROLE_USER</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Usuario común: lectura de clientes</p>
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <UserCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <span>Usuario Común</span>
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={formData.roles?.includes('ROLE_USER')}
-                      readOnly
-                      className="rounded text-indigo-600"
-                    />
-                  </label>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Solo lectura de clientes (ROLE_USER)</p>
+                  </button>
 
-                  <label
-                    onClick={() => handleToggleRole('ROLE_ADMIN')}
-                    className={`cursor-pointer p-3.5 rounded-xl border-2 flex items-center justify-between transition-all ${
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, roles: ['ROLE_ADMIN', 'ROLE_USER'] })}
+                    className={`cursor-pointer p-3.5 rounded-xl border-2 text-left transition-all ${
                       formData.roles?.includes('ROLE_ADMIN')
                         ? 'border-amber-500 dark:border-amber-400 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center gap-1.5 font-bold text-xs">
-                        <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                        <span>ROLE_ADMIN</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Administrador total del sistema</p>
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Administrador</span>
                     </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Control total de clientes y usuarios</p>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                  <label
+                    className={`cursor-pointer p-3 rounded-xl border flex items-center justify-between transition-all ${
+                      formData.roles?.includes('ROLE_USER')
+                        ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/30 text-indigo-900 dark:text-indigo-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">ROLE_USER</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.roles?.includes('ROLE_USER')}
+                      onChange={() => handleToggleRole('ROLE_USER')}
+                      className="rounded text-indigo-600"
+                    />
+                  </label>
+
+                  <label
+                    className={`cursor-pointer p-3 rounded-xl border flex items-center justify-between transition-all ${
+                      formData.roles?.includes('ROLE_ADMIN')
+                        ? 'border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">ROLE_ADMIN</span>
                     <input
                       type="checkbox"
                       checked={formData.roles?.includes('ROLE_ADMIN')}
-                      readOnly
+                      onChange={() => handleToggleRole('ROLE_ADMIN')}
                       className="rounded text-amber-600"
                     />
                   </label>
@@ -422,14 +478,23 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => handleRequestDelete(u)}
-                          disabled={currentUser?.id === u.id}
-                          title={currentUser?.id === u.id ? 'No puedes eliminarte a ti mismo' : 'Eliminar usuario'}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors disabled:opacity-20 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleOpenEdit(u)}
+                            title="Modificar usuario y roles"
+                            className="p-1.5 text-slate-500 hover:text-amber-700 dark:text-slate-400 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleRequestDelete(u)}
+                            disabled={currentUser?.id === u.id}
+                            title={currentUser?.id === u.id ? 'No puedes eliminarte a ti mismo' : 'Eliminar usuario'}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors disabled:opacity-20 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -458,6 +523,17 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
           </button>
         </div>
       </div>
+
+      {/* User Form Modal */}
+      <UserModal
+        isOpen={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setSelectedUser(null);
+        }}
+        onSave={handleSaveUser}
+        initialData={selectedUser}
+      />
 
       {/* Styled UI Confirm Dialog */}
       <ConfirmDialog

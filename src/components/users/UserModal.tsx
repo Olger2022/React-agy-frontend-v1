@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { extractErrorMessage } from '../../api/client';
 import type { UserDto } from '../../types';
 import { X, UserPlus, Save, AlertCircle, ShieldCheck, UserCheck } from 'lucide-react';
 
@@ -116,11 +117,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       await onSave(payload);
       onClose();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setApiError(err.message);
-      } else {
-        setApiError('Error al guardar usuario');
-      }
+      setApiError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -147,8 +144,10 @@ export const UserModal: React.FC<UserModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-750 transition-colors"
+            aria-label="Cerrar modal"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

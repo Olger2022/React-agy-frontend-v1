@@ -8,6 +8,8 @@ export const ThemeToggle: React.FC = () => {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDark}
       onClick={toggleTheme}
       aria-label={`Cambiar a modo ${isDark ? 'claro' : 'oscuro'}`}
       title={`Modo ${isDark ? 'oscuro activo. Cambiar a claro' : 'claro activo. Cambiar a oscuro'}`}
@@ -21,8 +23,8 @@ export const ThemeToggle: React.FC = () => {
 
       {/* Sliding thumb */}
       <span
-        className={`absolute top-1 w-6 h-6 rounded-full bg-white dark:bg-indigo-600 shadow-md flex items-center justify-center transform transition-transform duration-200 ${
-          isDark ? 'left-9' : 'left-1'
+        className={`absolute top-1/2 -translate-y-1/2 left-1 w-6 h-6 rounded-full bg-white dark:bg-indigo-600 shadow-md flex items-center justify-center transition-transform duration-200 ${
+          isDark ? 'translate-x-7.5' : 'translate-x-0'
         }`}
       >
         {isDark ? (

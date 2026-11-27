@@ -14,7 +14,7 @@ module.exports = {
         muted: "#F5F5F5",
       },
       fontFamily: {
-        sans: [""Roboto", "Helvetica", "Arial", "sans-serif"]
+        sans: ["Roboto", "Helvetica", "Arial", "sans-serif"]
       }
     }
   },

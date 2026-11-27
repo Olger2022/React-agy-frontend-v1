@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import { ArrowRight, KeyRound, Mail } from 'lucide-react';
 import { loginSchema, type LoginFormValues } from '../../schemas/auth.schema';
 import { validateWithZod } from '../../schemas/validation';
 import { FormField } from '../common/FormField';
-import { ArrowRight, KeyRound, Mail } from 'lucide-react';
+import { Button } from '../common/ui/Button';
 
 interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => Promise<void>;
@@ -20,6 +21,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearError = (field: 'email' | 'password') => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,57 +55,33 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         noValidate
         className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start"
       >
-        <div>
-          <input
-            type="email"
-            placeholder="correo@ejemplo.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
-            }}
-            className={`w-full px-3.5 py-2 text-sm rounded-xl border ${
-              fieldErrors.email
-                ? 'border-rose-300 dark:border-rose-700 focus:ring-rose-500'
-                : 'border-slate-300 dark:border-slate-700 focus:ring-indigo-500'
-            } focus:outline-none focus:ring-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500`}
-          />
-          {fieldErrors.email && (
-            <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">
-              {fieldErrors.email}
-            </p>
-          )}
-        </div>
+        <FormField
+          name="inline-login-email"
+          type="email"
+          placeholder="correo@ejemplo.com"
+          value={email}
+          onChange={(value) => {
+            setEmail(value);
+            clearError('email');
+          }}
+          error={fieldErrors.email}
+        />
 
-        <div>
-          <input
-            type="password"
-            placeholder="Contraseña"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
-            }}
-            className={`w-full px-3.5 py-2 text-sm rounded-xl border ${
-              fieldErrors.password
-                ? 'border-rose-300 dark:border-rose-700 focus:ring-rose-500'
-                : 'border-slate-300 dark:border-slate-700 focus:ring-indigo-500'
-            } focus:outline-none focus:ring-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500`}
-          />
-          {fieldErrors.password && (
-            <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">
-              {fieldErrors.password}
-            </p>
-          )}
-        </div>
+        <FormField
+          name="inline-login-password"
+          type="password"
+          placeholder="Contraseña"
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            clearError('password');
+          }}
+          error={fieldErrors.password}
+        />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="py-2 px-4 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition-all cursor-pointer"
-        >
+        <Button type="submit" variant="dark" size="md" disabled={loading}>
           {loading ? 'Verificando...' : 'Iniciar Sesión'}
-        </button>
+        </Button>
       </form>
     );
   }
@@ -113,7 +96,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         value={email}
         onChange={(value) => {
           setEmail(value);
-          if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+          clearError('email');
         }}
         error={fieldErrors.email}
         icon={Mail}
@@ -127,20 +110,22 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         value={password}
         onChange={(value) => {
           setPassword(value);
-          if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+          clearError('password');
         }}
         error={fieldErrors.password}
         icon={KeyRound}
       />
 
-      <button
+      <Button
         type="submit"
+        variant="dark"
+        size="sm"
         disabled={loading}
-        className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+        rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+        className="w-full py-2.5"
       >
-        <span>{loading ? 'Autenticando...' : 'Iniciar Sesión'}</span>
-        <ArrowRight className="w-3.5 h-3.5" />
-      </button>
+        {loading ? 'Autenticando...' : 'Iniciar Sesión'}
+      </Button>
     </form>
   );
 };

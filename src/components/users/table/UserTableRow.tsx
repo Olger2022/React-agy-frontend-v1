@@ -1,7 +1,10 @@
 import React from 'react';
 import { Mail } from 'lucide-react';
 import type { UserDto } from '../../../types';
+import { ContactCell } from '../../common/table/ContactCell';
+import { TableCell, TableRow } from '../../common/table/Table';
 import { TableActionButtons } from '../../common/TableActionButtons';
+import { Badge } from '../../common/ui/Badge';
 import { RoleBadge } from '../roles/RoleBadge';
 
 interface UserTableRowProps {
@@ -19,14 +22,12 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const cellPad = compact ? 'px-4 py-3' : 'px-6 py-4';
-
   return (
-    <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
-      <td className={`${cellPad} font-mono text-xs text-slate-400 dark:text-slate-500`}>
+    <TableRow>
+      <TableCell compact={compact} className="font-mono text-xs text-slate-400 dark:text-slate-500">
         #{user.id}
-      </td>
-      <td className={cellPad}>
+      </TableCell>
+      <TableCell compact={compact}>
         <div className="flex items-center gap-2">
           <span
             className={`${
@@ -36,26 +37,19 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
             {user.name}
           </span>
           {!compact && isCurrentUser && (
-            <span className="text-[10px] px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 rounded-full font-bold border border-emerald-200 dark:border-emerald-800">
+            <Badge variant="emerald" className="rounded-full font-bold">
               Tu Sesión
-            </span>
+            </Badge>
           )}
         </div>
-      </td>
-      <td className={cellPad}>
-        {compact ? (
-          <span className="text-xs text-slate-600 dark:text-slate-300">{user.email}</span>
-        ) : (
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-            <span>{user.email}</span>
-          </div>
-        )}
-      </td>
-      <td className={cellPad}>
+      </TableCell>
+      <TableCell compact={compact}>
+        <ContactCell icon={Mail} value={user.email} compact={compact} />
+      </TableCell>
+      <TableCell compact={compact}>
         <RoleBadge roles={user.roles} mode={compact ? 'chips' : 'summary'} />
-      </td>
-      <td className={`${cellPad} text-right`}>
+      </TableCell>
+      <TableCell compact={compact} align="right">
         <TableActionButtons
           onEdit={() => onEdit(user)}
           onDelete={() => onDelete(user)}
@@ -64,7 +58,7 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
           disableDelete={isCurrentUser}
           accent="amber"
         />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 };

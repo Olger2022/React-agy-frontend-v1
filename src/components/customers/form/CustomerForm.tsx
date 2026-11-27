@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Save } from 'lucide-react';
 import { extractErrorMessage } from '../../../api/client';
 import { customerSchema } from '../../../schemas/customer.schema';
 import { validateWithZod } from '../../../schemas/validation';
 import type { CustomerDto } from '../../../types';
 import { AlertBanner } from '../../common/AlertBanner';
+import { FormActions } from '../../common/form/FormActions';
 import { FormField } from '../../common/FormField';
 
 interface CustomerFormProps {
@@ -127,25 +127,11 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
         error={errors.phone}
       />
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span>
-            {submitting ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Crear Cliente'}
-          </span>
-        </button>
-      </div>
+      <FormActions
+        onCancel={onCancel}
+        submitting={submitting}
+        submitLabel={isEditing ? 'Guardar Cambios' : 'Crear Cliente'}
+      />
     </form>
   );
 };

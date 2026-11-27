@@ -1,14 +1,16 @@
 import React from 'react';
 import { LogOut } from 'lucide-react';
+import type { LoginFormValues } from '../../schemas/auth.schema';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useToastStore } from '../../stores/useToastStore';
-import type { LoginFormValues } from '../../schemas/auth.schema';
-import { AlertBanner } from '../common/AlertBanner';
 import { ActiveSessionCard } from '../auth/ActiveSessionCard';
-import { QuickLoginCards } from '../auth/QuickLoginCards';
 import { LoginForm } from '../auth/LoginForm';
-import { WizardStepHeader } from './WizardStepHeader';
+import { QuickLoginCards } from '../auth/QuickLoginCards';
+import { AlertBanner } from '../common/AlertBanner';
+import { Button } from '../common/ui/Button';
+import { Card } from '../common/ui/Card';
 import { WizardStepFooter } from './WizardStepFooter';
+import { WizardStepHeader } from './WizardStepHeader';
 
 interface Step2Props {
   onNext: () => void;
@@ -64,21 +66,22 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors">
+      <Card className="p-6 sm:p-8">
         <WizardStepHeader
           badgeText="Paso 2 de 5"
           title="Autenticación y Control de Roles (RBAC)"
           subtitle="Prueba la autenticación mediante cookies HttpOnly y evalúa los permisos de cada rol."
           actions={
             isAuthenticated ? (
-              <button
+              <Button
                 type="button"
+                variant="dangerSoft"
+                size="md"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-xl transition-all cursor-pointer"
+                leftIcon={<LogOut className="w-4 h-4" />}
               >
-                <LogOut className="w-4 h-4" />
-                <span>Cerrar Sesión</span>
-              </button>
+                Cerrar Sesión
+              </Button>
             ) : undefined
           }
         />
@@ -114,7 +117,7 @@ export const WizardStep2Auth: React.FC<Step2Props> = ({ onNext, onPrev }) => {
         )}
 
         <WizardStepFooter onPrev={onPrev} onNext={onNext} nextLabel="Continuar al Paso 3: Clientes" />
-      </div>
+      </Card>
     </div>
   );
 };

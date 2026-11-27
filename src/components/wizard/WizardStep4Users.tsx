@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, RefreshCw, ShieldAlert, UserPlus } from 'lucide-react';
+import { RefreshCw, UserPlus } from 'lucide-react';
 import { extractErrorMessage } from '../../api/client';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useToastStore } from '../../stores/useToastStore';
 import { useUserStore } from '../../stores/useUserStore';
 import type { UserDto } from '../../types';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button } from '../common/ui/Button';
+import { Card } from '../common/ui/Card';
 import { UserModal, UsersTable, UserSubWizard } from '../users';
-import { WizardStepHeader } from './WizardStepHeader';
+import { AdminSwitchCard } from './AdminSwitchCard';
 import { WizardStepFooter } from './WizardStepFooter';
+import { WizardStepHeader } from './WizardStepHeader';
 
 interface Step4Props {
   onNext: () => void;
@@ -101,7 +104,7 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors">
+      <Card className="p-6 sm:p-8">
         <WizardStepHeader
           badgeText="Paso 4 de 5 (Solo ADMIN)"
           badgeClassName="bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
@@ -110,61 +113,38 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
           actions={
             isAdmin ? (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="md"
                   onClick={fetchUsers}
                   disabled={loading}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                  leftIcon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
+                  className="bg-slate-100 dark:bg-slate-800 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700"
                 >
-                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                  <span>Refrescar</span>
-                </button>
+                  Refrescar
+                </Button>
 
-                <button
+                <Button
                   type="button"
+                  variant="amber"
+                  size="md"
                   onClick={() => setShowSubWizard((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 rounded-xl shadow-xs transition-all cursor-pointer"
+                  leftIcon={<UserPlus className="w-4 h-4" />}
+                  className="font-medium"
                 >
-                  <UserPlus className="w-4 h-4" />
-                  <span>{showSubWizard ? 'Cerrar Asistente' : 'Nuevo Usuario (Paso a Paso)'}</span>
-                </button>
+                  {showSubWizard ? 'Cerrar Asistente' : 'Nuevo Usuario (Paso a Paso)'}
+                </Button>
               </>
             ) : undefined
           }
         />
 
         {!isAdmin && (
-          <div className="mt-6 p-6 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-200">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-bold text-base">Acceso Restringido (HTTP 403 Forbidden)</h3>
-                <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
-                  En <code>SecurityConfig.java</code>, la ruta <code>/api/users/**</code> requiere
-                  la autoridad <code>ROLE_ADMIN</code>.
-                  {currentUser ? (
-                    <>
-                      {' '}
-                      Tu usuario actual <strong>({currentUser.email})</strong> solo posee el rol{' '}
-                      <code>ROLE_USER</code>.
-                    </>
-                  ) : (
-                    <> No has iniciado sesión aún.</>
-                  )}
-                </p>
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => login({ email: 'admin@example.com', password: 'admin123' })}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Cambiar de perfil a ADMIN (admin@example.com)</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <AdminSwitchCard
+            currentUserEmail={currentUser?.email}
+            onSwitchToAdmin={() => void login({ email: 'admin@example.com', password: 'admin123' })}
+          />
         )}
 
         {showSubWizard && isAdmin && (
@@ -190,7 +170,7 @@ export const WizardStep4Users: React.FC<Step4Props> = ({ onNext, onPrev }) => {
           onNext={onNext}
           nextLabel="Continuar al Paso 5: Resumen & Vistas"
         />
-      </div>
+      </Card>
 
       <UserModal
         isOpen={modalOpen}

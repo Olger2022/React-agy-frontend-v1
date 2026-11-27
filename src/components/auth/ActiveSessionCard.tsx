@@ -1,6 +1,8 @@
 import React from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
 import type { UserDto } from '../../types';
+import { Badge } from '../common/ui/Badge';
+import { SessionInfoItem } from './SessionInfoItem';
 
 interface ActiveSessionCardProps {
   user: UserDto;
@@ -19,35 +21,29 @@ export const ActiveSessionCard: React.FC<ActiveSessionCardProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-          <span className="text-xs text-slate-400 dark:text-slate-500 block">Nombre</span>
+        <SessionInfoItem label="Nombre">
           <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             {user.name}
           </span>
-        </div>
-        <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-          <span className="text-xs text-slate-400 dark:text-slate-500 block">Email</span>
+        </SessionInfoItem>
+        <SessionInfoItem label="Email">
           <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             {user.email}
           </span>
-        </div>
-        <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-          <span className="text-xs text-slate-400 dark:text-slate-500 block">Roles Asignados</span>
+        </SessionInfoItem>
+        <SessionInfoItem label="Roles Asignados">
           <div className="flex items-center gap-1.5 mt-1">
             {user.roles?.map((role) => (
-              <span
+              <Badge
                 key={role}
-                className={`text-xs px-2 py-0.5 rounded font-semibold ${
-                  role === 'ROLE_ADMIN'
-                    ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                    : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
-                }`}
+                variant={role === 'ROLE_ADMIN' ? 'amber' : 'indigo'}
+                className="text-xs"
               >
                 {role}
-              </span>
+              </Badge>
             ))}
           </div>
-        </div>
+        </SessionInfoItem>
       </div>
 
       <div className="mt-4 pt-4 border-t border-indigo-100/60 dark:border-indigo-900/40 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">

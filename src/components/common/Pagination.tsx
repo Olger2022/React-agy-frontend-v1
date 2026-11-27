@@ -5,6 +5,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react';
+import { PageSizeSelector } from './pagination/PageSizeSelector';
+import { PaginationButton } from './pagination/PaginationButton';
 
 export interface PaginationProps {
   currentPage: number; // 0-based
@@ -34,7 +36,6 @@ export const Pagination: React.FC<PaginationProps> = ({
   const from = totalElements === 0 ? 0 : currentPage * pageSize + 1;
   const to = Math.min((currentPage + 1) * pageSize, totalElements);
 
-  // Generate page numbers to display with smart ellipsis
   const getPageNumbers = (): (number | 'ellipsis')[] => {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i);
@@ -74,7 +75,6 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 transition-colors">
-      {/* Informative counter & Page Size selector */}
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-medium text-slate-500 dark:text-slate-400">
           Mostrando <strong className="text-slate-800 dark:text-slate-100">{from}</strong> a{' '}
@@ -83,52 +83,34 @@ export const Pagination: React.FC<PaginationProps> = ({
         </span>
 
         {onPageSizeChange && (
-          <div className="flex items-center gap-1.5 ml-0 sm:ml-2 pl-0 sm:pl-3 sm:border-l border-slate-200 dark:border-slate-700">
-            <span className="text-slate-400 dark:text-slate-500">Filas por pág:</span>
-            <select
-              aria-label="Filas por página"
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              disabled={loading}
-              className="px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 font-medium text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PageSizeSelector
+            pageSize={pageSize}
+            options={pageSizeOptions}
+            loading={loading}
+            onChange={onPageSizeChange}
+          />
         )}
       </div>
 
-      {/* Pagination Controls */}
       <div className="flex items-center gap-1 self-center sm:self-auto">
-        {/* First Page */}
-        <button
-          type="button"
+        <PaginationButton
           onClick={() => onPageChange(0)}
           disabled={currentPage === 0 || loading}
           title="Primera página"
-          aria-label="Primera página"
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+          ariaLabel="Primera página"
         >
           <ChevronsLeft className="w-4 h-4" />
-        </button>
+        </PaginationButton>
 
-        {/* Previous Page */}
-        <button
-          type="button"
+        <PaginationButton
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 0 || loading}
           title="Página anterior"
-          aria-label="Página anterior"
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+          ariaLabel="Página anterior"
         >
           <ChevronLeft className="w-4 h-4" />
-        </button>
+        </PaginationButton>
 
-        {/* Numeric Page Buttons */}
         <div className="flex items-center gap-1 mx-1">
           {pageNumbers.map((p, idx) => {
             if (p === 'ellipsis') {
@@ -142,50 +124,37 @@ export const Pagination: React.FC<PaginationProps> = ({
               );
             }
 
-            const isActive = p === currentPage;
             return (
-              <button
-                type="button"
+              <PaginationButton
                 key={p}
                 onClick={() => onPageChange(p)}
                 disabled={loading}
-                aria-current={isActive ? 'page' : undefined}
-                aria-label={`Página ${p + 1}`}
-                className={`min-w-8 h-8 px-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:cursor-not-allowed ${
-                  isActive
-                    ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white border border-transparent'
-                }`}
+                active={p === currentPage}
+                ariaLabel={`Página ${p + 1}`}
               >
                 {p + 1}
-              </button>
+              </PaginationButton>
             );
           })}
         </div>
 
-        {/* Next Page */}
-        <button
-          type="button"
+        <PaginationButton
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages - 1 || loading}
           title="Página siguiente"
-          aria-label="Página siguiente"
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+          ariaLabel="Página siguiente"
         >
           <ChevronRight className="w-4 h-4" />
-        </button>
+        </PaginationButton>
 
-        {/* Last Page */}
-        <button
-          type="button"
+        <PaginationButton
           onClick={() => onPageChange(totalPages - 1)}
           disabled={currentPage >= totalPages - 1 || loading}
           title="Última página"
-          aria-label="Última página"
-          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+          ariaLabel="Última página"
         >
           <ChevronsRight className="w-4 h-4" />
-        </button>
+        </PaginationButton>
       </div>
     </div>
   );

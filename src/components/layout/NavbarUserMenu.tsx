@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { LogIn, LogOut } from 'lucide-react';
 import type { UserDto } from '../../types';
+import { Badge } from '../common/ui/Badge';
 
 interface NavbarUserMenuProps {
   isAuthenticated: boolean;
@@ -23,16 +24,13 @@ export const NavbarUserMenu: React.FC<NavbarUserMenuProps> = ({
           </span>
           <div className="flex items-center gap-1 mt-0.5">
             {user.roles?.map((role) => (
-              <span
+              <Badge
                 key={role}
-                className={`text-[10px] px-1.5 py-0.2 rounded font-medium ${
-                  role === 'ROLE_ADMIN'
-                    ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                }`}
+                variant={role === 'ROLE_ADMIN' ? 'amber' : 'slate'}
+                className="px-1.5 py-0.2 font-medium"
               >
                 {role.replace('ROLE_', '')}
-              </span>
+              </Badge>
             ))}
           </div>
         </div>

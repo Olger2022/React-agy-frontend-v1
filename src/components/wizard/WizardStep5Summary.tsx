@@ -1,10 +1,13 @@
 import React from 'react';
-import { Code2, Server, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
+import { Code2, Server, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { WizardStepHeader } from './WizardStepHeader';
-import { WizardStepFooter } from './WizardStepFooter';
-import { SummaryStatusCard } from './SummaryStatusCard';
+import { Button } from '../common/ui/Button';
+import { Card } from '../common/ui/Card';
+import { SummaryHeroBanner } from './SummaryHeroBanner';
 import { SummaryNavCard } from './SummaryNavCard';
+import { SummaryStatusCard } from './SummaryStatusCard';
+import { WizardStepFooter } from './WizardStepFooter';
+import { WizardStepHeader } from './WizardStepHeader';
 
 interface Step5Props {
   onPrev: () => void;
@@ -18,36 +21,26 @@ export const WizardStep5Summary: React.FC<Step5Props> = ({ onPrev, onRestart }) 
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+      <Card className="p-6 sm:p-8">
         <WizardStepHeader
           badgeText="Paso 5 de 5"
           badgeClassName="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
           title="Resumen y Conexión Completada"
           subtitle="La integración del frontend React con la API Spring Boot está lista y validada."
           actions={
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={onRestart}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+              className="bg-slate-100 dark:bg-slate-800 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700"
             >
-              <span>Reiniciar Asistente</span>
-            </button>
+              Reiniciar Asistente
+            </Button>
           }
         />
 
-        <div className="mt-6 p-6 rounded-2xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-100 dark:shadow-none">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <h3 className="text-lg font-bold">¡Frontend React 19 + Spring Boot 4 Operativo!</h3>
-          </div>
-          <p className="text-xs sm:text-sm text-indigo-100 max-w-2xl leading-relaxed">
-            Has completado el recorrido asistido. El cliente React cuenta con arquitectura en capas,
-            tipos TypeScript sincronizados con los DTOs de Spring Boot, seguridad por cookies
-            HttpOnly y diseño profesional con Tailwind CSS.
-          </p>
-        </div>
+        <SummaryHeroBanner />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
           <SummaryStatusCard
@@ -121,7 +114,7 @@ export const WizardStep5Summary: React.FC<Step5Props> = ({ onPrev, onRestart }) 
         </div>
 
         <WizardStepFooter onPrev={onPrev} />
-      </div>
+      </Card>
     </div>
   );
 };

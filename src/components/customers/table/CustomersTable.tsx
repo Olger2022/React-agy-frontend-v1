@@ -1,9 +1,12 @@
 import React from 'react';
 import type { CustomerDto } from '../../../types';
-import { SearchInput } from '../../common/SearchInput';
 import { Pagination } from '../../common/Pagination';
+import { DataTableShell } from '../../common/table/DataTableShell';
+import { Table, TableBody } from '../../common/table/Table';
+import { TableToolbar } from '../../common/table/TableToolbar';
 import { TableStateRow } from '../../common/TableStateRow';
 import { CustomerTableRow } from './CustomerTableRow';
+import { CustomersTableHeader } from './CustomersTableHeader';
 
 interface CustomersTableProps {
   customers: CustomerDto[];
@@ -43,82 +46,26 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   onDelete,
 }) => {
   const colSpan = isAdmin ? 5 : 4;
-  const headerPad = compact ? 'px-4 py-3' : 'px-6 py-3.5';
 
   return (
-    <div
-      className={
-        compact
-          ? 'mt-6'
-          : 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden transition-colors'
-      }
-    >
-      {/* Search Bar & Total Count */}
-      <div
-        className={
-          compact
-            ? 'flex items-center justify-between gap-4 mb-4'
-            : 'p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4'
-        }
-      >
-        <SearchInput
-          value={searchTerm}
-          onChange={onSearchChange}
-          placeholder="Buscar por nombre, apellido, correo o teléfono..."
-          className={compact ? 'max-w-sm' : ''}
+    <DataTableShell
+      compact={compact}
+      toolbar={
+        <TableToolbar
+          searchTerm={searchTerm}
+          onSearchChange={onSearchChange}
+          searchPlaceholder="Buscar por nombre, apellido, correo o teléfono..."
+          compact={compact}
+          summaryText={
+            <>
+              {totalElements} {totalElements === 1 ? 'cliente' : 'clientes'}{' '}
+              {debouncedSearch ? 'encontrados' : 'en total'}
+            </>
+          }
         />
-        <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-          {totalElements} {totalElements === 1 ? 'cliente' : 'clientes'}{' '}
-          {debouncedSearch ? 'encontrados' : 'en total'}
-        </div>
-      </div>
-
-      {/* Table Container */}
-      <div
-        className={
-          compact ? 'rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden' : ''
-        }
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className={headerPad}>ID</th>
-                <th className={headerPad}>{compact ? 'Nombre Completo' : 'Cliente'}</th>
-                <th className={headerPad}>{compact ? 'Email' : 'Contacto'}</th>
-                <th className={headerPad}>Teléfono</th>
-                {isAdmin && <th className={`${headerPad} text-right`}>Acciones</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {loading || customers.length === 0 ? (
-                <TableStateRow
-                  colSpan={colSpan}
-                  loading={loading}
-                  loadingText="Cargando clientes desde Spring Boot..."
-                  emptyText={
-                    isAuthenticated
-                      ? 'No se encontraron clientes coincidentes.'
-                      : 'Debes iniciar sesión para consultar los clientes.'
-                  }
-                />
-              ) : (
-                customers.map((customer) => (
-                  <CustomerTableRow
-                    key={customer.id}
-                    customer={customer}
-                    isAdmin={isAdmin}
-                    compact={compact}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                  />
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {isAuthenticated && (
+      }
+      footer={
+        isAuthenticated ? (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
@@ -128,8 +75,37 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
             onPageSizeChange={onPageSizeChange}
             loading={loading}
           />
-        )}
-      </div>
-    </div>
+        ) : undefined
+      }
+    >
+      <Table>
+        <CustomersTableHeader isAdmin={isAdmin} compact={compact} />
+        <TableBody>
+          {loading || customers.length === 0 ? (
+            <TableStateRow
+              colSpan={colSpan}
+              loading={loading}
+              loadingText="Cargando clientes desde Spring Boot..."
+              emptyText={
+                isAuthenticated
+                  ? 'No se encontraron clientes coincidentes.'
+                  : 'Debes iniciar sesión para consultar los clientes.'
+              }
+            />
+          ) : (
+            customers.map((customer) => (
+              <CustomerTableRow
+                key={customer.id}
+                customer={customer}
+                isAdmin={isAdmin}
+                compact={compact}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </DataTableShell>
   );
 };

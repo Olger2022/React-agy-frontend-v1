@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Send } from 'lucide-react';
 import { extractErrorMessage } from '../../../api/client';
 import {
   customerSchema,
@@ -9,8 +8,10 @@ import {
 import { validateWithZod } from '../../../schemas/validation';
 import { useToastStore } from '../../../stores/useToastStore';
 import type { CustomerDto } from '../../../types';
-import { FormField } from '../../common/FormField';
 import { SubWizardHeader } from '../../common/SubWizardHeader';
+import { CustomerStepConfirm } from './CustomerStepConfirm';
+import { CustomerStepContact } from './CustomerStepContact';
+import { CustomerStepNames } from './CustomerStepNames';
 
 const CUSTOMER_SUB_STEPS = [
   { number: 1, label: 'Nombres' },
@@ -126,110 +127,33 @@ export const CustomerSubWizard: React.FC<CustomerSubWizardProps> = ({
       />
 
       {subStep === 1 && (
-        <div className="space-y-4">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Ingresa el nombre y apellido del cliente (validación Zod + Jakarta: 2 a 50 caracteres).
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField
-              label="Nombre *"
-              name="sub-customer-name"
-              placeholder="Ej. Roberto"
-              value={formData.name}
-              onChange={(val) => updateField('name', val)}
-              error={subErrors.name}
-            />
-            <FormField
-              label="Apellido *"
-              name="sub-customer-lastname"
-              placeholder="Ej. Morales"
-              value={formData.lastname}
-              onChange={(val) => updateField('lastname', val)}
-              error={subErrors.lastname}
-            />
-          </div>
-          <div className="flex justify-end pt-3">
-            <button
-              type="button"
-              onClick={handleStep1Next}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-xs font-semibold rounded-xl cursor-pointer"
-            >
-              Siguiente: Datos de Contacto &rarr;
-            </button>
-          </div>
-        </div>
+        <CustomerStepNames
+          name={formData.name}
+          lastname={formData.lastname}
+          errors={subErrors}
+          onChange={updateField}
+          onNext={handleStep1Next}
+        />
       )}
 
       {subStep === 2 && (
-        <div className="space-y-4">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Ingresa el correo electrónico (único en la base de datos) y el teléfono opcional.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField
-              label="Email *"
-              name="sub-customer-email"
-              type="email"
-              placeholder="roberto.morales@example.com"
-              value={formData.email}
-              onChange={(val) => updateField('email', val)}
-              error={subErrors.email}
-            />
-            <FormField
-              label="Teléfono (opcional)"
-              name="sub-customer-phone"
-              placeholder="555-0199"
-              value={formData.phone || ''}
-              onChange={(val) => updateField('phone', val)}
-              error={subErrors.phone}
-            />
-          </div>
-          <div className="flex justify-between pt-3">
-            <button
-              type="button"
-              onClick={() => setSubStep(1)}
-              className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-            >
-              &larr; Volver
-            </button>
-            <button
-              type="button"
-              onClick={handleStep2Next}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-xs font-semibold rounded-xl cursor-pointer"
-            >
-              Siguiente: Revisar Payload JSON &rarr;
-            </button>
-          </div>
-        </div>
+        <CustomerStepContact
+          email={formData.email}
+          phone={formData.phone || ''}
+          errors={subErrors}
+          onChange={updateField}
+          onBack={() => setSubStep(1)}
+          onNext={handleStep2Next}
+        />
       )}
 
       {subStep === 3 && (
-        <div className="space-y-4">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Verifica el objeto JSON que será enviado a <code>POST /api/customers</code>:
-          </p>
-          <pre className="p-3.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-indigo-300 font-mono text-xs overflow-x-auto border border-slate-800">
-            {JSON.stringify(formData, null, 2)}
-          </pre>
-          <div className="flex justify-between items-center pt-3">
-            <button
-              type="button"
-              onClick={() => setSubStep(2)}
-              className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-            >
-              &larr; Volver a editar
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{submitting ? 'Enviando a Spring Boot...' : 'Crear Cliente en Spring Boot'}</span>
-            </button>
-          </div>
-        </div>
+        <CustomerStepConfirm
+          payload={formData}
+          submitting={submitting}
+          onBack={() => setSubStep(2)}
+          onSubmit={handleSubmit}
+        />
       )}
     </div>
   );

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { RefreshCw, UserPlus } from 'lucide-react';
 import { extractErrorMessage } from '../../api/client';
+import { usePaginatedCustomers } from '../../hooks/usePaginatedCustomers';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useToastStore } from '../../stores/useToastStore';
-import { usePaginatedCustomers } from '../../hooks/usePaginatedCustomers';
 import type { CustomerDto } from '../../types';
 import { AlertBanner } from '../common/AlertBanner';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button } from '../common/ui/Button';
+import { Card } from '../common/ui/Card';
 import { CustomerModal, CustomersTable, CustomerSubWizard } from '../customers';
-import { WizardStepHeader } from './WizardStepHeader';
 import { WizardStepFooter } from './WizardStepFooter';
+import { WizardStepHeader } from './WizardStepHeader';
 
 interface Step3Props {
   onNext: () => void;
@@ -94,32 +96,36 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors">
+      <Card className="p-6 sm:p-8">
         <WizardStepHeader
           badgeText="Paso 3 de 5"
           title="Módulo de Clientes (/api/customers)"
           subtitle="Consulta de datos para cualquier usuario autenticado y creación/edición asistida para administradores."
           actions={
             <>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 onClick={refresh}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                leftIcon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
+                className="bg-slate-100 dark:bg-slate-800 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700"
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refrescar</span>
-              </button>
+                Refrescar
+              </Button>
 
               {isAdmin && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="md"
                   onClick={() => setShowSubWizard((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 rounded-xl shadow-xs transition-all cursor-pointer"
+                  leftIcon={<UserPlus className="w-4 h-4" />}
+                  className="font-medium"
                 >
-                  <UserPlus className="w-4 h-4" />
-                  <span>{showSubWizard ? 'Cerrar Asistente' : 'Nuevo Cliente (Paso a Paso)'}</span>
-                </button>
+                  {showSubWizard ? 'Cerrar Asistente' : 'Nuevo Cliente (Paso a Paso)'}
+                </Button>
               )}
             </>
           }
@@ -169,7 +175,7 @@ export const WizardStep3Customers: React.FC<Step3Props> = ({ onNext, onPrev }) =
           onNext={onNext}
           nextLabel="Continuar al Paso 4: Usuarios"
         />
-      </div>
+      </Card>
 
       <CustomerModal
         isOpen={editModalOpen}

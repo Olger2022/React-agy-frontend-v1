@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, ShieldAlert, UserCheck, UserPlus } from 'lucide-react';
+import { RefreshCw, UserCheck, UserPlus } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { PageHeader } from '../components/common/PageHeader';
+import { Badge } from '../components/common/ui/Badge';
+import { Button } from '../components/common/ui/Button';
+import { UserModal, UsersTable } from '../components/users';
+import { AdminRestrictedState } from '../components/users/AdminRestrictedState';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from '../stores/useToastStore';
 import { useUserStore } from '../stores/useUserStore';
 import type { UserDto } from '../types';
-import { PageHeader } from '../components/common/PageHeader';
-import { ConfirmDialog } from '../components/common/ConfirmDialog';
-import { UserModal, UsersTable } from '../components/users';
 
 export const UsersPage: React.FC = () => {
   const isAdmin = useAuthStore((state) => state.isAdmin);
@@ -90,20 +93,7 @@ export const UsersPage: React.FC = () => {
   };
 
   if (!isAdmin) {
-    return (
-      <div className="max-w-4xl mx-auto py-16 px-4 text-center">
-        <div className="w-16 h-16 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <ShieldAlert className="w-8 h-8" />
-        </div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Acceso Restringido (403 Forbidden)
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto">
-          Esta vista está restringida exclusivamente a usuarios con rol <strong>ROLE_ADMIN</strong>.
-          Inicia sesión con la cuenta de administrador para administrar usuarios y permisos.
-        </p>
-      </div>
-    );
+    return <AdminRestrictedState />;
   }
 
   const filteredUsers = users.filter((u) => {
@@ -121,34 +111,39 @@ export const UsersPage: React.FC = () => {
         icon={<UserCheck className="w-5 h-5" />}
         iconWrapperClassName="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400"
         title="Administración de Usuarios"
-        subtitle="Crea usuarios con rol estándar o administrador, modifica datos y roles, y gestiona accesos al sistema."
+        subtitle="Crea usuarios con rol estándar por defecto, modifica datos y roles existentes, y gestiona accesos al sistema."
         badge={
-          <span className="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded border border-amber-200 dark:border-amber-800">
+          <Badge variant="amber" className="text-[11px]">
             ADMIN ONLY
-          </span>
+          </Badge>
         }
         actions={
           <>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={fetchUsers}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              leftIcon={
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`}
+                />
+              }
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`}
-              />
-              <span>Actualizar</span>
-            </button>
+              Actualizar
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="amber"
+              size="sm"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+              leftIcon={<UserPlus className="w-4 h-4" />}
+              className="px-4"
             >
-              <UserPlus className="w-4 h-4" />
-              <span>Crear Usuario</span>
-            </button>
+              Crear Usuario
+            </Button>
           </>
         }
       />

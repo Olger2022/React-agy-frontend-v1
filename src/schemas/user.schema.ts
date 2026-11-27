@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const DEFAULT_USER_ROLES = ['ROLE_USER'];
+
 const userBaseSchema = z.object({
   id: z.number().nullable().optional(),
   name: z
@@ -17,13 +19,16 @@ const userBaseSchema = z.object({
     .min(1, 'Debes asignar al menos un rol al usuario'),
 });
 
-export const createUserSchema = userBaseSchema.extend({
-  password: z
-    .string()
-    .trim()
-    .min(6, 'La contraseña es obligatoria y debe tener mínimo 6 caracteres')
-    .max(100, 'La contraseña no puede superar los 100 caracteres'),
-});
+export const createUserSchema = userBaseSchema
+  .omit({ roles: true })
+  .extend({
+    password: z
+      .string()
+      .trim()
+      .min(6, 'La contraseña es obligatoria y debe tener mínimo 6 caracteres')
+      .max(100, 'La contraseña no puede superar los 100 caracteres'),
+    roles: z.array(z.string()).default(DEFAULT_USER_ROLES),
+  });
 
 export const updateUserSchema = userBaseSchema.extend({
   password: z
@@ -48,14 +53,6 @@ export const userStep2Schema = z.object({
     .min(6, 'La contraseña debe tener mínimo 6 caracteres')
     .max(100, 'La contraseña no puede superar los 100 caracteres'),
 });
-
-export const userStep3Schema = userBaseSchema.pick({
-  roles: true,
-});
-
-export function getUserSchema(isEditing: boolean) {
-  return isEditing ? updateUserSchema : createUserSchema;
-}
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;
 export type UpdateUserFormValues = z.infer<typeof updateUserSchema>;

@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Database, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import { authApi } from '../../api/auth.api';
 import type { BackendHealth } from '../../types';
-import { WizardStepHeader } from './WizardStepHeader';
-import { WizardStepFooter } from './WizardStepFooter';
-import { HealthStatusBanner } from './HealthStatusBanner';
+import { Button } from '../common/ui/Button';
+import { Card } from '../common/ui/Card';
 import { ArchitectureCard } from './ArchitectureCard';
+import { HealthStatusBanner } from './HealthStatusBanner';
+import { WizardStepFooter } from './WizardStepFooter';
+import { WizardStepHeader } from './WizardStepHeader';
 
 interface Step1Props {
   onNext: () => void;
@@ -55,23 +57,27 @@ export const WizardStep1Health: React.FC<Step1Props> = ({ onNext }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors">
+      <Card className="p-6 sm:p-8">
         <WizardStepHeader
           badgeText="Paso 1 de 5"
           title="Diagnóstico del Backend Spring Boot"
           subtitle="Verificación de conectividad con la API REST (3-spring-api), Actuator y base de datos H2."
           actions={
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               onClick={handleRecheck}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+              leftIcon={
+                <RefreshCw
+                  className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`}
+                />
+              }
+              className="bg-slate-100 dark:bg-slate-800 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700"
             >
-              <RefreshCw
-                className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`}
-              />
-              <span>Re-verificar Conexión</span>
-            </button>
+              Re-verificar Conexión
+            </Button>
           }
         />
 
@@ -110,7 +116,7 @@ export const WizardStep1Health: React.FC<Step1Props> = ({ onNext }) => {
           onNext={onNext}
           nextLabel="Continuar al Paso 2: Autenticación"
         />
-      </div>
+      </Card>
     </div>
   );
 };

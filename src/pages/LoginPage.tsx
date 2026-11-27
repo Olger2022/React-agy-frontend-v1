@@ -1,12 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
+import { LoginForm } from '../components/auth/LoginForm';
+import { QuickLoginCards } from '../components/auth/QuickLoginCards';
+import { AlertBanner } from '../components/common/AlertBanner';
+import { Card } from '../components/common/ui/Card';
+import type { LoginFormValues } from '../schemas/auth.schema';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from '../stores/useToastStore';
-import type { LoginFormValues } from '../schemas/auth.schema';
-import { AlertBanner } from '../components/common/AlertBanner';
-import { QuickLoginCards } from '../components/auth/QuickLoginCards';
-import { LoginForm } from '../components/auth/LoginForm';
 
 export const LoginPage: React.FC = () => {
   const login = useAuthStore((state) => state.login);
@@ -58,9 +59,9 @@ export const LoginPage: React.FC = () => {
 
         <QuickLoginCards onQuickLogin={handleQuickLogin} loading={loading} variant="compact" />
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <Card className="p-6">
           <LoginForm onSubmit={handleSubmit} loading={loading} layout="vertical" />
-        </div>
+        </Card>
       </div>
     </div>
   );

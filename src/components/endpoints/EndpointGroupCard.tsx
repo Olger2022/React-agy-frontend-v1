@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from '../common/ui/Card';
 import { EndpointRow, type EndpointItem } from './EndpointRow';
 
 interface EndpointGroupCardProps {
@@ -13,7 +14,7 @@ export const EndpointGroupCard: React.FC<EndpointGroupCardProps> = ({
   endpoints,
 }) => {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center gap-2">
         {icon}
         <h2 className="font-bold text-slate-900 dark:text-white text-sm">{title}</h2>
@@ -24,6 +25,6 @@ export const EndpointGroupCard: React.FC<EndpointGroupCardProps> = ({
           <EndpointRow key={`${endpoint.method}-${endpoint.path}`} endpoint={endpoint} />
         ))}
       </div>
-    </div>
+    </Card>
   );
 };

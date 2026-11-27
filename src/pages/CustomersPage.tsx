@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { RefreshCw, UserPlus, Users } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
-import { useAuthStore } from '../stores/useAuthStore';
-import { useToastStore } from '../stores/useToastStore';
-import { usePaginatedCustomers } from '../hooks/usePaginatedCustomers';
-import type { CustomerDto } from '../types';
-import { PageHeader } from '../components/common/PageHeader';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { PageHeader } from '../components/common/PageHeader';
+import { Button } from '../components/common/ui/Button';
 import { CustomerModal, CustomersTable } from '../components/customers';
+import { usePaginatedCustomers } from '../hooks/usePaginatedCustomers';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useToastStore } from '../stores/useToastStore';
+import type { CustomerDto } from '../types';
 
 export const CustomersPage: React.FC = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -94,27 +95,32 @@ export const CustomersPage: React.FC = () => {
         subtitle="Consulta y administración de clientes sincronizada con Spring Data JPA."
         actions={
           <>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={refresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              leftIcon={
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`}
+                />
+              }
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`}
-              />
-              <span>Actualizar</span>
-            </button>
+              Actualizar
+            </Button>
 
             {isAdmin && (
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+                leftIcon={<UserPlus className="w-4 h-4" />}
+                className="px-4"
               >
-                <UserPlus className="w-4 h-4" />
-                <span>Nuevo Cliente</span>
-              </button>
+                Nuevo Cliente
+              </Button>
             )}
           </>
         }

@@ -23,6 +23,12 @@ export const customerSchema = z.object({
     .max(20, 'El teléfono no puede superar los 20 caracteres')
     .nullable()
     .optional(),
+  description: z
+    .string()
+    .trim()
+    .max(255, 'La descripción no puede superar los 255 caracteres')
+    .nullable()
+    .optional(),
 });
 
 export const customerStep1Schema = customerSchema.pick({
@@ -33,6 +39,7 @@ export const customerStep1Schema = customerSchema.pick({
 export const customerStep2Schema = customerSchema.pick({
   email: true,
   phone: true,
+  description: true,
 });
 
 export type CustomerFormValues = z.infer<typeof customerSchema>;

@@ -14,10 +14,10 @@ export const NotFoundPage: React.FC = () => {
         <div className="mt-6">
           <NavLink
             to="/"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-500/25 transition-all active:scale-95"
           >
             <Home className="w-4 h-4" />
-            <span>Volver al Asistente Wizard</span>
+            <span>Volver al Panel Principal</span>
           </NavLink>
         </div>
       </div>

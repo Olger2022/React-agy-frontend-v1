@@ -8,11 +8,12 @@ export const AdminRestrictedState: React.FC = () => {
         <ShieldAlert className="w-8 h-8" />
       </div>
       <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-        Acceso Restringido (403 Forbidden)
+        Acceso Restringido
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto">
-        Esta vista está restringida exclusivamente a usuarios con rol <strong>ROLE_ADMIN</strong>.
-        Inicia sesión con la cuenta de administrador para administrar usuarios y permisos.
+        Esta sección está disponible exclusivamente para usuarios con rol de{' '}
+        <strong>Administrador</strong>. Inicia sesión con una cuenta autorizada para gestionar
+        usuarios y permisos.
       </p>
     </div>
   );

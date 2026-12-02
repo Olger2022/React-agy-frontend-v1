@@ -61,7 +61,7 @@ export const CustomersPage: React.FC = () => {
   const handleRequestDelete = (customer: CustomerDto) => {
     if (!isAdmin) {
       showToast(
-        'Solo los administradores (ROLE_ADMIN) tienen permisos para eliminar clientes.',
+        'Solo los administradores tienen permisos para eliminar clientes.',
         'warning',
         'Permiso Denegado',
         5000
@@ -92,18 +92,18 @@ export const CustomersPage: React.FC = () => {
       <PageHeader
         icon={<Users className="w-5 h-5" />}
         title="Gestión de Clientes"
-        subtitle="Consulta y administración de clientes sincronizada con Spring Data JPA."
+        subtitle="Consulta y administración organizada de la cartera de clientes."
         actions={
           <>
             <Button
               type="button"
-              variant="secondary"
+              variant="emerald"
               size="sm"
               onClick={refresh}
               disabled={loading}
               leftIcon={
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`}
+                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
                 />
               }
             >
@@ -128,13 +128,12 @@ export const CustomersPage: React.FC = () => {
 
       {!isAuthenticated ? (
         <AlertBanner variant="warning" title="Sesión Requerida">
-          Inicia sesión desde el Asistente Wizard o el botón de Login para consultar los clientes
-          protegidos por Spring Security.
+          Inicia sesión desde el botón superior para consultar y gestionar los clientes registrados.
         </AlertBanner>
       ) : !isAdmin ? (
         <AlertBanner variant="info">
-          Conectado con rol <strong>ROLE_USER</strong>: Permiso de solo lectura. Edición y creación
-          requieren <strong>ROLE_ADMIN</strong>.
+          Conectado con rol <strong>Usuario Estándar</strong>: Permiso de solo lectura. La creación
+          y edición requieren permisos de <strong>Administrador</strong>.
         </AlertBanner>
       ) : null}
 

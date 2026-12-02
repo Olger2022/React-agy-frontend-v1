@@ -45,7 +45,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const colSpan = isAdmin ? 5 : 4;
+  const colSpan = isAdmin ? 6 : 5;
 
   return (
     <DataTableShell
@@ -54,7 +54,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
         <TableToolbar
           searchTerm={searchTerm}
           onSearchChange={onSearchChange}
-          searchPlaceholder="Buscar por nombre, apellido, correo o teléfono..."
+          searchPlaceholder="Buscar por nombre, apellido, correo, teléfono o descripción..."
           compact={compact}
           summaryText={
             <>
@@ -85,7 +85,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
             <TableStateRow
               colSpan={colSpan}
               loading={loading}
-              loadingText="Cargando clientes desde Spring Boot..."
+              loadingText="Cargando clientes..."
               emptyText={
                 isAuthenticated
                   ? 'No se encontraron clientes coincidentes.'

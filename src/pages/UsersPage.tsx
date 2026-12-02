@@ -111,23 +111,23 @@ export const UsersPage: React.FC = () => {
         icon={<UserCheck className="w-5 h-5" />}
         iconWrapperClassName="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400"
         title="Administración de Usuarios"
-        subtitle="Crea usuarios con rol estándar por defecto, modifica datos y roles existentes, y gestiona accesos al sistema."
+        subtitle="Crea cuentas de usuario, asigna roles de acceso y administra los permisos del sistema."
         badge={
           <Badge variant="amber" className="text-[11px]">
-            ADMIN ONLY
+            Solo Administradores
           </Badge>
         }
         actions={
           <>
             <Button
               type="button"
-              variant="secondary"
+              variant="emerald"
               size="sm"
               onClick={fetchUsers}
               disabled={loading}
               leftIcon={
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-600 dark:text-amber-400' : ''}`}
+                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
                 />
               }
             >

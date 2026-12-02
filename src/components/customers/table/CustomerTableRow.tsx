@@ -49,13 +49,27 @@ export const CustomerTableRow: React.FC<CustomerTableRowProps> = ({
           }
         />
       </TableCell>
+      <TableCell compact={compact} className="max-w-xs">
+        {customer.description ? (
+          <p
+            title={customer.description}
+            className="text-xs text-slate-600 dark:text-slate-300 truncate"
+          >
+            {customer.description}
+          </p>
+        ) : (
+          <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+            {compact ? '-' : 'Sin descripción'}
+          </span>
+        )}
+      </TableCell>
       {isAdmin && (
         <TableCell compact={compact} align="right">
           <TableActionButtons
             onEdit={() => onEdit(customer)}
             onDelete={() => onDelete(customer)}
-            editTitle={compact ? 'Editar cliente (ROLE_ADMIN)' : 'Editar cliente'}
-            deleteTitle={compact ? 'Eliminar cliente (ROLE_ADMIN)' : 'Eliminar cliente'}
+            editTitle="Editar cliente"
+            deleteTitle="Eliminar cliente"
           />
         </TableCell>
       )}

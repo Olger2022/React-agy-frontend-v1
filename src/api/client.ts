@@ -34,7 +34,7 @@ export function extractErrorMessage(error: unknown): string {
       return `${axiosErr.response.data.error} (${axiosErr.response.status})`;
     }
     if (axiosErr.message === 'Network Error') {
-      return 'No se pudo conectar con el backend de Spring Boot en http://localhost:8080. ¿Está iniciado?';
+      return 'No se pudo conectar con el servidor. Verifica que el servicio esté activo e inténtalo nuevamente.';
     }
     return axiosErr.message || 'Error en la petición al servidor';
   }

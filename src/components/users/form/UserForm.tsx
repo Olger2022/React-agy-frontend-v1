@@ -51,6 +51,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
           name,
           email,
           password,
+          roles,
         });
 
     if (!validation.success) {
@@ -67,7 +68,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
       ...(isEditing && initialData?.id ? { id: initialData.id } : {}),
       name: validation.data.name,
       email: validation.data.email,
-      roles: isEditing ? validation.data.roles : DEFAULT_USER_ROLES,
+      roles: validation.data.roles,
       ...(trimmedPassword ? { password: trimmedPassword } : {}),
     };
 
@@ -102,7 +103,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
         label="Correo Electrónico *"
         name="user-email"
         type="email"
-        placeholder="roberto.guzman@example.com"
+        placeholder="roberto.guzman@empresa.com"
         value={email}
         onChange={(val) => {
           setEmail(val);
@@ -116,7 +117,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
         label={isEditing ? 'Nueva Contraseña (opcional)' : 'Contraseña de Acceso *'}
         name="user-password"
         type="password"
-        placeholder={isEditing ? 'Dejar en blanco para conservar actual' : 'Mínimo 6 caracteres'}
+        placeholder={isEditing ? 'Dejar en blanco para conservar la actual' : 'Mínimo 6 caracteres'}
         value={password}
         onChange={(val) => {
           setPassword(val);
@@ -126,26 +127,27 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
         helperText={
           isEditing
             ? 'Déjalo vacío si no deseas modificar la contraseña existente.'
-            : 'El backend de Spring Boot la cifrará con BCrypt antes de almacenarla.'
+            : 'La contraseña se almacenará de forma segura y cifrada.'
         }
         focusColor="amber"
       />
 
-      {isEditing && (
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-            Tipo de Usuario y Roles Asignados *
-          </label>
-          <RoleSelector
-            roles={roles}
-            onChange={(nextRoles) => {
-              setRoles(nextRoles);
-              clearFieldError('roles');
-            }}
-            error={errors.roles}
-          />
-        </div>
-      )}
+      <div>
+        <label
+          htmlFor="user-role-select"
+          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+        >
+          Rol de Usuario *
+        </label>
+        <RoleSelector
+          roles={roles}
+          onChange={(nextRoles) => {
+            setRoles(nextRoles);
+            clearFieldError('roles');
+          }}
+          error={errors.roles}
+        />
+      </div>
 
       <FormActions
         onCancel={onCancel}

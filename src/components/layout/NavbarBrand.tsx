@@ -1,26 +1,23 @@
 import React from 'react';
-import { Layers } from 'lucide-react';
-import { Badge } from '../common/ui/Badge';
+import { NavLink } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
 
 export const NavbarBrand: React.FC = () => {
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-100 dark:shadow-none">
-        <Layers className="w-5 h-5" />
+    <NavLink to="/" className="flex items-center gap-3 group focus:outline-none">
+      <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+        <Building2 className="w-5 h-5" />
       </div>
       <div>
         <div className="flex items-center gap-2">
-          <span className="font-bold text-slate-900 dark:text-white text-lg tracking-tight">
-            Spring-React
+          <span className="font-extrabold text-slate-900 dark:text-white text-lg tracking-tight">
+            GestiónPro
           </span>
-          <Badge variant="indigo" className="rounded-full">
-            Wizard v1.0
-          </Badge>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-          Spring Boot 4 API + React 19 Client
+        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:block">
+          Plataforma de Administración
         </p>
       </div>
-    </div>
+    </NavLink>
   );
 };

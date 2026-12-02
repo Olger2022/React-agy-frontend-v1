@@ -1,49 +1,65 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Server, UserCheck, Users, Wand2 } from 'lucide-react';
-import { Badge } from '../common/ui/Badge';
+import { LayoutDashboard, UserCog, Users } from 'lucide-react';
 
 interface NavbarLinksProps {
+  isAuthenticated: boolean;
   isAdmin: boolean;
+  mobile?: boolean;
+  onNavigate?: () => void;
 }
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+const getLinkClass = (isActive: boolean, mobile: boolean) =>
+  `flex items-center gap-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
+    mobile ? 'w-full px-4 py-2.5' : 'px-4 py-2'
+  } ${
     isActive
-      ? 'bg-indigo-600 text-white shadow-xs'
-      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
+      : 'text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-white hover:bg-indigo-50/80 dark:hover:bg-slate-800/80'
   }`;
 
-export const NavbarLinks: React.FC<NavbarLinksProps> = ({ isAdmin }) => {
+export const NavbarLinks: React.FC<NavbarLinksProps> = ({
+  isAuthenticated,
+  isAdmin,
+  mobile = false,
+  onNavigate,
+}) => {
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
-    <nav className="flex items-center gap-1 sm:gap-2">
-      <NavLink to="/" end className={navLinkClass}>
-        <Wand2 className="w-4 h-4" />
-        <span>Asistente Wizard</span>
+    <nav className={mobile ? 'flex flex-col gap-1.5' : 'hidden md:flex items-center gap-2'}>
+      <NavLink
+        to="/"
+        end
+        onClick={onNavigate}
+        className={({ isActive }) => getLinkClass(isActive, mobile)}
+      >
+        <LayoutDashboard className="w-4 h-4 shrink-0" />
+        <span>Panel Principal</span>
       </NavLink>
 
-      <NavLink to="/customers" className={navLinkClass}>
-        <Users className="w-4 h-4" />
+      <NavLink
+        to="/customers"
+        onClick={onNavigate}
+        className={({ isActive }) => getLinkClass(isActive, mobile)}
+      >
+        <Users className="w-4 h-4 shrink-0" />
         <span>Clientes</span>
       </NavLink>
 
       {isAdmin && (
-        <NavLink to="/users" className={navLinkClass}>
-          <UserCheck className="w-4 h-4" />
+        <NavLink
+          to="/users"
+          onClick={onNavigate}
+          className={({ isActive }) => getLinkClass(isActive, mobile)}
+        >
+          <UserCog className="w-4 h-4 shrink-0" />
           <span>Usuarios</span>
-          <Badge variant="amber" className="px-1.5 py-0.2">
-            ADMIN
-          </Badge>
         </NavLink>
       )}
 
-      <NavLink
-        to="/endpoints"
-        className={({ isActive }) => `hidden md:flex ${navLinkClass({ isActive })}`}
-      >
-        <Server className="w-4 h-4" />
-        <span>Endpoints</span>
-      </NavLink>
     </nav>
   );
 };

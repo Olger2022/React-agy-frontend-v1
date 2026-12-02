@@ -55,7 +55,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
             <TableStateRow
               colSpan={5}
               loading={loading}
-              loadingText="Cargando usuarios desde Spring Boot..."
+              loadingText="Cargando usuarios..."
               emptyText={
                 compact
                   ? 'No se encontraron usuarios registrados.'

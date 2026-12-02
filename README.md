@@ -1,58 +1,80 @@
 # 4-react-app (Spring Boot + React 19 Client)
 
-Frontend moderno desarrollado con **React 19**, **Vite 8**, **TypeScript** y **Tailwind CSS**, diseñado específicamente para interactuar de forma segura y transparente con la API REST de Spring Boot (`3-spring-api`).
+Cliente frontend desarrollado con **React 19**, **Vite 8**, **TypeScript**, **Tailwind CSS v4**, **Zustand 5** y **Zod 4**, conectado a la API REST de Spring Boot (`3-spring-api`) mediante autenticación con cookies `HttpOnly` y validación compartida en cliente y servidor.
 
 ---
 
 ## 🌟 Características Principales
 
-- 🧙 **Asistente Wizard Paso a Paso**:
-  - **Paso 1: Diagnóstico de Conexión**: Comprobación en vivo del estado del backend (`/actuator/health`), tiempo de respuesta y base de datos H2.
-  - **Paso 2: Autenticación & Roles**: Pruebas con 1 clic para perfiles predeterminados (`ROLE_ADMIN` y `ROLE_USER`) y visualización de cookies seguras.
-  - **Paso 3: Módulo de Clientes**: Consulta y asistente paso a paso de registro de clientes con validación Jakarta (Longitud, formato de correo y unicidad).
-  - **Paso 4: Módulo de Usuarios (Solo ADMIN)**: Creación de usuarios con roles y contraseñas cifradas con BCrypt.
-  - **Paso 5: Resumen & Métricas**: Vista global de la integración y accesos directos a las consolas de administración completas.
-- 👥 **Gestión Completa de Clientes**: Tabla dinámica con búsqueda en tiempo real, modal de alta/edición y eliminación protegida por rol.
-- 🛡️ **Gestión de Usuarios y Roles (RBAC)**: Vista administrativa para asignar roles `ROLE_USER` y `ROLE_ADMIN` evitando auto-eliminación accidental.
-- 📑 **Catálogo Interactivo de Endpoints**: Resumen visual de todas las rutas REST del backend, DTOs y códigos HTTP.
-- 🍪 **Seguridad Robusta con HttpOnly Cookies**:
-  - El token JWT se almacena exclusivamente en cookies `HttpOnly` con directiva `SameSite=Lax`.
-  - El frontend utiliza Axios configurado con `withCredentials: true`.
-  - En desarrollo, el proxy de Vite (`/api` &rarr; `http://localhost:8080`) resuelve las llamadas sin restricciones CORS ni riesgo de robo de tokens (XSS).
+* 🧙 **Asistente Wizard Paso a Paso**:
+  * **Paso 1 — Diagnóstico de Conexión**: verificación en vivo del backend (`/actuator/health`), tiempo de respuesta y estado de la base de datos H2.
+  * **Paso 2 — Autenticación & RBAC**: acceso rápido con perfiles de prueba (`ROLE_ADMIN` / `ROLE_USER`), login con validación **Zod** y verificación de sesión (`/api/auth/me`).
+  * **Paso 3 — Módulo de Clientes**: consulta paginada y búsqueda en tiempo real (`GET /api/customers/page`), edición modal y sub-asistente paso a paso para registro de clientes (`name`, `lastname`, `email`, `phone`, `description`).
+  * **Paso 4 — Módulo de Usuarios (`ROLE_ADMIN`)**: registro de nuevos usuarios en 3 pasos con rol estándar **`ROLE_USER` por defecto** (sin selector de roles al registrar) y edición de datos y roles para usuarios existentes.
+  * **Paso 5 — Resumen & Navegación**: resumen de sesión, nivel de acceso y accesos directos a las vistas completas.
+* 👥 **Gestión de Clientes (`/customers`)**:
+  * Tabla paginada con buscador, selector de tamaño de página y columnas para contacto y **descripción** (hasta 255 caracteres).
+  * Validación con **Zod** en frontend (`customerSchema`) y **Jakarta Bean Validation** en backend.
+* 🛡️ **Gestión de Usuarios (`/users`)**:
+  * Registro con rol `ROLE_USER` por defecto (`createUserSchema`) y modificación de roles (`ROLE_USER` / `ROLE_ADMIN`) en edición (`updateUserSchema`).
+* 📑 **Catálogo de Endpoints (`/endpoints`)**: referencia visual de rutas REST, acceso requerido y códigos HTTP.
+* 🌗 **Tema Claro / Oscuro & Notificaciones**: cambio de tema persistido en `localStorage` y toasts globales con barra de progreso.
+
+---
+
+## 🧱 Arquitectura del Frontend (`src/`)
+
+* **Estado global con Zustand (`src/stores/`)**:
+  * `useAuthStore.ts`: sesión actual, login, logout y permisos (`isAuthenticated`, `isAdmin`, `isUser`).
+  * `useCustomerStore.ts`: paginación, búsqueda y CRUD de clientes.
+  * `useUserStore.ts`: listado y CRUD de usuarios.
+  * `useThemeStore.ts`: tema claro/oscuro persistente.
+  * `useToastStore.ts`: cola y temporizador de notificaciones toast.
+* **Validación con Zod (`src/schemas/`)**:
+  * `validation.ts` (`validateWithZod`), `auth.schema.ts`, `customer.schema.ts` y `user.schema.ts`.
+* **Componentes modulares (`src/components/`)**:
+  * `common/ui/`: `Button`, `Badge`, `Card`, `TextInput`, `TextArea`, `JsonPreview`.
+  * `common/form/`: `FormActions`, `SubWizardFooter`, junto a `FormField` y `TextAreaField`.
+  * `common/table/`: `DataTableShell`, `Table` (`TableHead`, `TableHeaderRow`, `TableHeaderCell`, `TableBody`, `TableRow`, `TableCell`), `TableToolbar`, `ContactCell`, `TableStateRow`, `TableActionButtons`.
+  * `common/pagination/`: `Pagination`, `PaginationButton`, `PageSizeSelector`.
+  * `customers/`, `users/`, `auth/`, `layout/`, `wizard/`, `endpoints/`: tablas, filas, formularios, modales y pasos desacoplados.
 
 ---
 
 ## 🚀 Puesta en Marcha
 
 ### 1. Iniciar el Backend Spring Boot (`3-spring-api`)
-En una terminal:
+
 ```bash
 cd ../3-spring-api
 ./mvnw spring-boot:run
 ```
-El backend estará disponible en `http://localhost:8080`.
+
+Disponible en `http://localhost:8080`.
 
 ### 2. Iniciar el Frontend React (`4-react-app`)
-En otra terminal:
+
 ```bash
 npm install
 npm run dev
 ```
-La aplicación abrirá en `http://localhost:5173`.
+
+Disponible en `http://localhost:5173` (con proxy en Vite para `/api` y `/actuator` hacia `http://localhost:8080`).
 
 ---
 
-## 🔑 Credenciales de Prueba Preconfiguradas
+## 🔑 Credenciales de Prueba
 
 | Perfil | Email | Contraseña | Roles | Permisos |
 |---|---|---|---|---|
-| **Administrador** | `admin@example.com` | `admin123` | `ROLE_ADMIN`, `ROLE_USER` | Acceso total: CRUD Clientes + Gestión Usuarios |
+| **Administrador** | `admin@example.com` | `admin123` | `ROLE_ADMIN`, `ROLE_USER` | CRUD de Clientes y Gestión de Usuarios |
 | **Usuario Estándar** | `user@example.com` | `user123` | `ROLE_USER` | Solo lectura de Clientes |
 
 ---
 
 ## 🛠️ Scripts Disponibles
 
-- `npm run dev`: Inicia el servidor de desarrollo Vite con Hot Module Replacement (HMR).
-- `npm run build`: Ejecuta la verificación estricta de tipos de TypeScript y compila los assets para producción.
-- `npm run preview`: Previsualiza localmente el empaquetado de producción.
+* `npm run dev`: inicia el servidor de desarrollo Vite con HMR.
+* `npm run lint`: ejecuta `oxlint` sobre los archivos del proyecto.
+* `npm run build`: ejecuta `tsc -b` y genera el bundle de producción en `dist/`.
+* `npm run preview`: previsualiza el build de producción localmente.

@@ -5,6 +5,8 @@ import type { CustomerDto, PageResponse } from '../types';
 import { useToastStore } from './useToastStore';
 
 interface CustomerState {
+  totalElements: number;
+
   pageData: PageResponse<CustomerDto>;
   page: number;
   pageSize: number;
@@ -38,6 +40,7 @@ const createEmptyPage = (size: number): PageResponse<CustomerDto> => ({
 
 export const useCustomerStore = create<CustomerState>((set, get) => ({
   pageData: createEmptyPage(10),
+  totalElements: 0,
   page: 0,
   pageSize: 10,
   sort: 'id,asc',

@@ -19,7 +19,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roles = [], mode = 'summar
                 : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
             }`}
           >
-            {role}
+            {role === 'ROLE_ADMIN' ? 'Administrador' : 'Usuario'}
           </span>
         ))}
       </div>
@@ -38,7 +38,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ roles = [], mode = 'summar
       ) : (
         <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
           <UserCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-          <span>USUARIO COMÚN</span>
+          <span>Usuario Estándar</span>
         </span>
       )}
     </div>

@@ -6,6 +6,7 @@ import type { CustomerDto } from '../../../types';
 import { AlertBanner } from '../../common/AlertBanner';
 import { FormActions } from '../../common/form/FormActions';
 import { FormField } from '../../common/FormField';
+import { TextAreaField } from '../../common/TextAreaField';
 
 interface CustomerFormProps {
   initialData?: CustomerDto | null;
@@ -22,6 +23,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
   const [lastname, setLastname] = useState(initialData?.lastname ?? '');
   const [email, setEmail] = useState(initialData?.email ?? '');
   const [phone, setPhone] = useState(initialData?.phone ?? '');
+  const [description, setDescription] = useState(initialData?.description ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
       lastname,
       email,
       phone,
+      description,
     });
 
     if (!validation.success) {
@@ -53,6 +56,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
     setSubmitting(true);
     setApiError(null);
     const trimmedPhone = (validation.data.phone ?? '').trim();
+    const trimmedDescription = (validation.data.description ?? '').trim();
 
     const payload: CustomerDto = {
       ...(initialData?.id != null ? { id: initialData.id } : {}),
@@ -60,6 +64,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
       lastname: validation.data.lastname,
       email: validation.data.email,
       phone: trimmedPhone || null,
+      description: trimmedDescription || null,
     };
 
     try {
@@ -73,7 +78,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto">
       {apiError && <AlertBanner variant="error">{apiError}</AlertBanner>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -125,6 +130,19 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
           clearFieldError('phone');
         }}
         error={errors.phone}
+      />
+
+      <TextAreaField
+        label="Descripción (opcional)"
+        name="customer-description"
+        placeholder="Notas o descripción breve del cliente (máx. 255 caracteres)"
+        value={description}
+        onChange={(val) => {
+          setDescription(val);
+          clearFieldError('description');
+        }}
+        error={errors.description}
+        helperText={`${description.length}/255 caracteres`}
       />
 
       <FormActions

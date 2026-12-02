@@ -16,19 +16,16 @@ const userBaseSchema = z.object({
     .email('Debe ingresar un correo electrónico válido'),
   roles: z
     .array(z.string())
-    .min(1, 'Debes asignar al menos un rol al usuario'),
+    .min(1, 'Debes seleccionar un rol para el usuario'),
 });
 
-export const createUserSchema = userBaseSchema
-  .omit({ roles: true })
-  .extend({
-    password: z
-      .string()
-      .trim()
-      .min(6, 'La contraseña es obligatoria y debe tener mínimo 6 caracteres')
-      .max(100, 'La contraseña no puede superar los 100 caracteres'),
-    roles: z.array(z.string()).default(DEFAULT_USER_ROLES),
-  });
+export const createUserSchema = userBaseSchema.extend({
+  password: z
+    .string()
+    .trim()
+    .min(6, 'La contraseña es obligatoria y debe tener mínimo 6 caracteres')
+    .max(100, 'La contraseña no puede superar los 100 caracteres'),
+});
 
 export const updateUserSchema = userBaseSchema.extend({
   password: z
@@ -39,19 +36,6 @@ export const updateUserSchema = userBaseSchema.extend({
       (val) => !val || val.trim().length === 0 || val.trim().length >= 6,
       'Si cambias la contraseña, debe contener al menos 6 caracteres'
     ),
-});
-
-export const userStep1Schema = userBaseSchema.pick({
-  name: true,
-  email: true,
-});
-
-export const userStep2Schema = z.object({
-  password: z
-    .string()
-    .trim()
-    .min(6, 'La contraseña debe tener mínimo 6 caracteres')
-    .max(100, 'La contraseña no puede superar los 100 caracteres'),
 });
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;

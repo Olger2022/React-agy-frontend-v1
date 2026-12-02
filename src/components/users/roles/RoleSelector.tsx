@@ -1,88 +1,77 @@
 import React from 'react';
-import { ShieldCheck, UserCheck } from 'lucide-react';
-import { RoleCheckboxItem } from './RoleCheckboxItem';
-import { RolePresetCard } from './RolePresetCard';
+import { ChevronDown, ShieldCheck, UserCheck } from 'lucide-react';
 
 interface RoleSelectorProps {
   roles: string[];
   onChange: (nextRoles: string[]) => void;
   error?: string;
-  compact?: boolean;
 }
+
+type RoleOptionKey = 'USER' | 'ADMIN';
+
+const ROLE_OPTIONS: Record<RoleOptionKey, { label: string; description: string; roles: string[] }> = {
+  USER: {
+    label: 'Usuario Estándar',
+    description: 'Permite consultar la lista de clientes en modo solo lectura.',
+    roles: ['ROLE_USER'],
+  },
+  ADMIN: {
+    label: 'Administrador',
+    description: 'Acceso completo para gestionar clientes, usuarios y permisos.',
+    roles: ['ROLE_ADMIN', 'ROLE_USER'],
+  },
+};
 
 export const RoleSelector: React.FC<RoleSelectorProps> = ({
   roles,
   onChange,
   error,
-  compact = false,
 }) => {
-  const isStandard = roles.length === 1 && roles[0] === 'ROLE_USER';
-  const isAdminPreset = roles.includes('ROLE_ADMIN') && roles.includes('ROLE_USER');
+  const selectedKey: RoleOptionKey = roles.includes('ROLE_ADMIN') ? 'ADMIN' : 'USER';
+  const currentOption = ROLE_OPTIONS[selectedKey];
 
-  const handleToggleRole = (role: string) => {
-    if (roles.includes(role)) {
-      if (roles.length === 1) return;
-      onChange(roles.filter((r) => r !== role));
-    } else {
-      onChange([...roles, role]);
-    }
+  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const key = e.target.value as RoleOptionKey;
+    onChange(ROLE_OPTIONS[key].roles);
   };
 
   return (
-    <div className="space-y-3">
-      <div
-        className={`grid grid-cols-1 ${
-          compact ? 'sm:grid-cols-2 max-w-lg gap-3' : 'sm:grid-cols-2 gap-2.5'
-        }`}
-      >
-        <RolePresetCard
-          title="Usuario Común"
-          description="Rol estándar: lectura de clientes."
-          badgeText="ROLE_USER"
-          icon={UserCheck}
-          selected={isStandard}
-          compact={compact}
-          accent="indigo"
-          onSelect={() => onChange(['ROLE_USER'])}
-        />
-
-        <RolePresetCard
-          title="Administrador"
-          description="Acceso total: clientes y usuarios."
-          badgeText="ROLE_ADMIN + USER"
-          icon={ShieldCheck}
-          selected={isAdminPreset}
-          compact={compact}
-          accent="amber"
-          onSelect={() => onChange(['ROLE_ADMIN', 'ROLE_USER'])}
-        />
-      </div>
-
-      <div
-        className={`p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 ${
-          compact ? 'max-w-lg' : ''
-        }`}
-      >
-        <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-          Configuración manual de roles:
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <RoleCheckboxItem
-            role="ROLE_USER"
-            checked={roles.includes('ROLE_USER')}
-            accent="indigo"
-            onToggle={() => handleToggleRole('ROLE_USER')}
-          />
-          <RoleCheckboxItem
-            role="ROLE_ADMIN"
-            checked={roles.includes('ROLE_ADMIN')}
-            accent="amber"
-            onToggle={() => handleToggleRole('ROLE_ADMIN')}
-          />
+    <div className="space-y-1.5">
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center">
+          {selectedKey === 'ADMIN' ? (
+            <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+          ) : (
+            <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          )}
         </div>
+
+        <select
+          id="user-role-select"
+          name="roles"
+          value={selectedKey}
+          onChange={handleSelectChange}
+          aria-label="Seleccionar rol de usuario"
+          className={`w-full appearance-none pl-9 pr-9 py-2.5 text-sm font-medium rounded-xl border bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 transition-all focus:outline-none focus:ring-2 cursor-pointer ${
+            error
+              ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/20'
+              : 'border-slate-200 dark:border-slate-700 focus:border-amber-500 focus:ring-amber-500/20'
+          }`}
+        >
+          <option value="USER">Usuario Estándar — Solo lectura de clientes</option>
+          <option value="ADMIN">Administrador — Acceso total al sistema</option>
+        </select>
+
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
       </div>
 
-      {error && <p className="text-[11px] text-rose-600 dark:text-rose-400">{error}</p>}
+      {error ? (
+        <p className="text-[11px] text-rose-600 dark:text-rose-400">{error}</p>
+      ) : (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          {currentOption.description}
+        </p>
+      )}
     </div>
   );
 };

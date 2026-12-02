@@ -12,6 +12,7 @@ export interface CustomerDto {
   lastname: string;
   email: string;
   phone?: string | null;
+  description?: string | null;
 }
 
 export interface PageResponse<T> {
@@ -55,13 +56,4 @@ export interface ApiErrorResponse {
 export interface BackendHealth {
   status: 'UP' | 'DOWN' | 'UNKNOWN';
   components?: Record<string, { status: string; details?: unknown }>;
-}
-
-export type WizardStepId = 'health' | 'auth' | 'customers' | 'users' | 'summary';
-
-export interface WizardStep {
-  id: WizardStepId;
-  title: string;
-  subtitle: string;
-  iconName: string;
 }

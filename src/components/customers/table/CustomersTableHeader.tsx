@@ -25,6 +25,7 @@ export const CustomersTableHeader: React.FC<CustomersTableHeaderProps> = ({
           {compact ? 'Email' : 'Contacto'}
         </TableHeaderCell>
         <TableHeaderCell compact={compact}>Teléfono</TableHeaderCell>
+        <TableHeaderCell compact={compact}>Descripción</TableHeaderCell>
         {isAdmin && (
           <TableHeaderCell compact={compact} align="right">
             Acciones

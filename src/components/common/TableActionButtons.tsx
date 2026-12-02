@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 interface TableActionButtonsProps {
   onEdit: () => void;
@@ -18,29 +18,33 @@ export const TableActionButtons: React.FC<TableActionButtonsProps> = ({
   disableDelete = false,
   accent = 'indigo',
 }) => {
-  const editHover =
+  const editClasses =
     accent === 'amber'
-      ? 'hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50'
-      : 'hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50';
+      ? 'text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 shadow-xs shadow-amber-500/20'
+      : 'text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-xs shadow-indigo-500/20';
 
   return (
-    <div className="flex items-center justify-end gap-1.5">
+    <div className="flex items-center justify-end gap-2">
       <button
         type="button"
         onClick={onEdit}
         title={editTitle}
-        className={`p-1.5 text-slate-500 dark:text-slate-400 ${editHover} rounded-lg transition-colors cursor-pointer`}
+        aria-label={editTitle}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer active:scale-95 ${editClasses}`}
       >
-        <Edit2 className="w-4 h-4" />
+        <Pencil className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Editar</span>
       </button>
       <button
         type="button"
         onClick={onDelete}
         disabled={disableDelete}
         title={deleteTitle}
-        className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors disabled:opacity-20 cursor-pointer"
+        aria-label={deleteTitle}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 shadow-xs shadow-rose-500/20 transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer active:scale-95"
       >
-        <Trash2 className="w-4 h-4" />
+        <Trash2 className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Eliminar</span>
       </button>
     </div>
   );

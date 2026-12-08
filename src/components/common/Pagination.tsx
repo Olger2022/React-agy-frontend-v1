@@ -6,7 +6,9 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import { PageSizeSelector } from './pagination/PageSizeSelector';
-import { PaginationButton } from './pagination/PaginationButton';
+import { PaginationNavButton, PaginationPageButton } from './pagination/PaginationButton';
+
+const NUMBER_FORMAT = new Intl.NumberFormat('es');
 
 export interface PaginationProps {
   currentPage: number; // 0-based
@@ -76,10 +78,20 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 transition-colors">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="font-medium text-slate-500 dark:text-slate-400">
-          Mostrando <strong className="text-slate-800 dark:text-slate-100">{from}</strong> a{' '}
-          <strong className="text-slate-800 dark:text-slate-100">{to}</strong> de{' '}
-          <strong className="text-slate-800 dark:text-slate-100">{totalElements}</strong> registros
+        <span className="font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+          Mostrando{' '}
+          <strong className="text-slate-800 dark:text-slate-100">
+            {NUMBER_FORMAT.format(from)}
+          </strong>{' '}
+          a{' '}
+          <strong className="text-slate-800 dark:text-slate-100">
+            {NUMBER_FORMAT.format(to)}
+          </strong>{' '}
+          de{' '}
+          <strong className="text-slate-800 dark:text-slate-100">
+            {NUMBER_FORMAT.format(totalElements)}
+          </strong>{' '}
+          registros
         </span>
 
         {onPageSizeChange && (
@@ -92,24 +104,27 @@ export const Pagination: React.FC<PaginationProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-1 self-center sm:self-auto">
-        <PaginationButton
+      <nav
+        aria-label="Paginación"
+        className="flex items-center gap-1 self-center sm:self-auto"
+      >
+        <PaginationNavButton
           onClick={() => onPageChange(0)}
           disabled={currentPage === 0 || loading}
           title="Primera página"
           ariaLabel="Primera página"
         >
-          <ChevronsLeft className="w-4 h-4" />
-        </PaginationButton>
+          <ChevronsLeft className="w-4 h-4" aria-hidden="true" />
+        </PaginationNavButton>
 
-        <PaginationButton
+        <PaginationNavButton
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 0 || loading}
           title="Página anterior"
           ariaLabel="Página anterior"
         >
-          <ChevronLeft className="w-4 h-4" />
-        </PaginationButton>
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+        </PaginationNavButton>
 
         <div className="flex items-center gap-1 mx-1">
           {pageNumbers.map((p, idx) => {
@@ -117,15 +132,16 @@ export const Pagination: React.FC<PaginationProps> = ({
               return (
                 <span
                   key={`ellipsis-${idx}`}
+                  aria-hidden="true"
                   className="px-2 py-1 text-slate-400 dark:text-slate-500 select-none font-mono text-xs"
                 >
-                  ...
+                  …
                 </span>
               );
             }
 
             return (
-              <PaginationButton
+              <PaginationPageButton
                 key={p}
                 onClick={() => onPageChange(p)}
                 disabled={loading}
@@ -133,29 +149,29 @@ export const Pagination: React.FC<PaginationProps> = ({
                 ariaLabel={`Página ${p + 1}`}
               >
                 {p + 1}
-              </PaginationButton>
+              </PaginationPageButton>
             );
           })}
         </div>
 
-        <PaginationButton
+        <PaginationNavButton
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages - 1 || loading}
           title="Página siguiente"
           ariaLabel="Página siguiente"
         >
-          <ChevronRight className="w-4 h-4" />
-        </PaginationButton>
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+        </PaginationNavButton>
 
-        <PaginationButton
+        <PaginationNavButton
           onClick={() => onPageChange(totalPages - 1)}
           disabled={currentPage >= totalPages - 1 || loading}
           title="Última página"
           ariaLabel="Última página"
         >
-          <ChevronsRight className="w-4 h-4" />
-        </PaginationButton>
-      </div>
+          <ChevronsRight className="w-4 h-4" aria-hidden="true" />
+        </PaginationNavButton>
+      </nav>
     </div>
   );
 };

@@ -1,19 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, UserCheck, UserPlus } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';
 import { Badge } from '../components/common/ui/Badge';
 import { Button } from '../components/common/ui/Button';
-import { UserModal, UsersTable } from '../components/users';
 import { AdminRestrictedState } from '../components/users/AdminRestrictedState';
+import { UsersTable } from '../components/users/table/UsersTable';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from '../stores/useToastStore';
 import { useUserStore } from '../stores/useUserStore';
 import type { UserDto } from '../types';
 
+const loadUserModal = () =>
+  import('../components/users/modal/UserModal').then((m) => ({
+    default: m.UserModal,
+  }));
+
+const UserModal = lazy(loadUserModal);
+
+const preloadUserModal = () => {
+  void loadUserModal();
+};
+
 export const UsersPage: React.FC = () => {
   const isAdmin = useAuthStore((state) => state.isAdmin);
+  const checkingSession = useAuthStore((state) => state.checkingSession);
   const currentUser = useAuthStore((state) => state.user);
   const checkSession = useAuthStore((state) => state.checkSession);
   const showToast = useToastStore((state) => state.showToast);
@@ -25,59 +38,82 @@ export const UsersPage: React.FC = () => {
   const updateUser = useUserStore((state) => state.updateUser);
   const deleteUser = useUserStore((state) => state.deleteUser);
 
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchTerm = searchParams.get('q') ?? '';
+
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserDto | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<UserDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchUsers = () => {
+  const selectedUserId = selectedUser?.id;
+  const currentUserId = currentUser?.id;
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchParams(value ? { q: value } : {}, { replace: true });
+    },
+    [setSearchParams]
+  );
+
+  const fetchUsers = useCallback(() => {
     if (!isAdmin) return;
     void fetchUsersFromStore();
-  };
+  }, [isAdmin, fetchUsersFromStore]);
 
   useEffect(() => {
     if (!isAdmin) return;
     void fetchUsersFromStore();
   }, [isAdmin, fetchUsersFromStore]);
 
-  const handleOpenCreate = () => {
+  const handleOpenCreate = useCallback(() => {
     setSelectedUser(null);
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleOpenEdit = (user: UserDto) => {
+  const handleOpenEdit = useCallback((user: UserDto) => {
     setSelectedUser(user);
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleSaveUser = async (data: UserDto) => {
-    if (selectedUser?.id) {
-      const updated = await updateUser(selectedUser.id, data);
-      if (currentUser?.id === updated.id) {
-        await checkSession();
+  const handleCloseModal = useCallback(() => {
+    setModalOpen(false);
+    setSelectedUser(null);
+  }, []);
+
+  const handleSaveUser = useCallback(
+    async (data: UserDto) => {
+      if (selectedUserId) {
+        const updated = await updateUser(selectedUserId, data);
+        if (currentUserId === updated.id) {
+          await checkSession();
+        }
+      } else {
+        await createUser(data);
       }
-    } else {
-      await createUser(data);
-    }
-  };
+    },
+    [selectedUserId, updateUser, currentUserId, checkSession, createUser]
+  );
 
-  const handleRequestDelete = (user: UserDto) => {
-    if (currentUser?.id === user.id) {
-      showToast(
-        'Por seguridad, no puedes eliminar tu propia cuenta de administrador activa.',
-        'warning',
-        'Acción Denegada',
-        5000
-      );
-      return;
-    }
-    setUserToDelete(user);
-    setConfirmOpen(true);
-  };
+  const handleRequestDelete = useCallback(
+    (user: UserDto) => {
+      if (currentUserId === user.id) {
+        showToast(
+          'Por seguridad, no puedes eliminar tu propia cuenta de administrador activa.',
+          'warning',
+          'Acción Denegada',
+          5000
+        );
+        return;
+      }
+      setUserToDelete(user);
+      setConfirmOpen(true);
+    },
+    [currentUserId, showToast]
+  );
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = useCallback(async () => {
     if (!userToDelete?.id) return;
 
     setDeleting(true);
@@ -90,25 +126,46 @@ export const UsersPage: React.FC = () => {
     } finally {
       setDeleting(false);
     }
-  };
+  }, [userToDelete, deleteUser, showToast]);
+
+  const handleCancelDelete = useCallback(() => {
+    setConfirmOpen(false);
+    setUserToDelete(null);
+  }, []);
+
+  const filteredUsers = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.roles?.some((r) => r.toLowerCase().includes(q))
+    );
+  }, [users, searchTerm]);
+
+  if (checkingSession) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6 animate-pulse"
+      >
+        <div className="h-12 w-72 rounded-xl bg-slate-200/80 dark:bg-slate-800/80" />
+        <div className="h-64 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+        <span className="sr-only">Verificando permisos…</span>
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return <AdminRestrictedState />;
   }
 
-  const filteredUsers = users.filter((u) => {
-    const q = searchTerm.toLowerCase();
-    return (
-      u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
-      u.roles?.some((r) => r.toLowerCase().includes(q))
-    );
-  });
-
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
       <PageHeader
-        icon={<UserCheck className="w-5 h-5" />}
+        icon={<UserCheck className="w-5 h-5" aria-hidden="true" />}
         iconWrapperClassName="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400"
         title="Administración de Usuarios"
         subtitle="Crea cuentas de usuario, asigna roles de acceso y administra los permisos del sistema."
@@ -127,6 +184,7 @@ export const UsersPage: React.FC = () => {
               disabled={loading}
               leftIcon={
                 <RefreshCw
+                  aria-hidden="true"
                   className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
                 />
               }
@@ -139,7 +197,9 @@ export const UsersPage: React.FC = () => {
               variant="amber"
               size="sm"
               onClick={handleOpenCreate}
-              leftIcon={<UserPlus className="w-4 h-4" />}
+              onMouseEnter={preloadUserModal}
+              onFocus={preloadUserModal}
+              leftIcon={<UserPlus className="w-4 h-4" aria-hidden="true" />}
               className="px-4"
             >
               Crear Usuario
@@ -148,25 +208,28 @@ export const UsersPage: React.FC = () => {
         }
       />
 
-      <UsersTable
-        users={filteredUsers}
-        currentUserId={currentUser?.id}
-        loading={loading}
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        onEdit={handleOpenEdit}
-        onDelete={handleRequestDelete}
-      />
+      <div onMouseEnter={preloadUserModal}>
+        <UsersTable
+          users={filteredUsers}
+          currentUserId={currentUserId}
+          loading={loading}
+          searchTerm={searchTerm}
+          onSearchChange={handleSearchChange}
+          onEdit={handleOpenEdit}
+          onDelete={handleRequestDelete}
+        />
+      </div>
 
-      <UserModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setSelectedUser(null);
-        }}
-        onSave={handleSaveUser}
-        initialData={selectedUser}
-      />
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <UserModal
+            isOpen={modalOpen}
+            onClose={handleCloseModal}
+            onSave={handleSaveUser}
+            initialData={selectedUser}
+          />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         isOpen={confirmOpen}
@@ -176,10 +239,7 @@ export const UsersPage: React.FC = () => {
         cancelLabel="Cancelar"
         isLoading={deleting}
         onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          setConfirmOpen(false);
-          setUserToDelete(null);
-        }}
+        onCancel={handleCancelDelete}
       />
     </div>
   );

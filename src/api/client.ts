@@ -16,6 +16,29 @@ export const actuatorClient = axios.create({
   timeout: 5000,
 });
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestUrl = error.config?.url ?? '';
+      const isAuthProbe =
+        requestUrl.includes('/auth/login') ||
+        requestUrl.includes('/auth/me') ||
+        requestUrl.includes('/auth/logout');
+      if (!isAuthProbe) {
+        unauthorizedHandler?.();
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const axiosErr = error as AxiosError<ApiErrorResponse>;

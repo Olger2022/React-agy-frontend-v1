@@ -7,30 +7,18 @@ import {
 
 interface CustomersTableHeaderProps {
   isAdmin: boolean;
-  compact?: boolean;
 }
 
-export const CustomersTableHeader: React.FC<CustomersTableHeaderProps> = ({
-  isAdmin,
-  compact = false,
-}) => {
+export const CustomersTableHeader: React.FC<CustomersTableHeaderProps> = ({ isAdmin }) => {
   return (
     <TableHead>
       <TableHeaderRow>
-        <TableHeaderCell compact={compact}>ID</TableHeaderCell>
-        <TableHeaderCell compact={compact}>
-          {compact ? 'Nombre Completo' : 'Cliente'}
-        </TableHeaderCell>
-        <TableHeaderCell compact={compact}>
-          {compact ? 'Email' : 'Contacto'}
-        </TableHeaderCell>
-        <TableHeaderCell compact={compact}>Teléfono</TableHeaderCell>
-        <TableHeaderCell compact={compact}>Descripción</TableHeaderCell>
-        {isAdmin && (
-          <TableHeaderCell compact={compact} align="right">
-            Acciones
-          </TableHeaderCell>
-        )}
+        <TableHeaderCell>ID</TableHeaderCell>
+        <TableHeaderCell>Cliente</TableHeaderCell>
+        <TableHeaderCell>Contacto</TableHeaderCell>
+        <TableHeaderCell>Teléfono</TableHeaderCell>
+        <TableHeaderCell>Descripción</TableHeaderCell>
+        {isAdmin && <TableHeaderCell align="right">Acciones</TableHeaderCell>}
       </TableHeaderRow>
     </TableHead>
   );

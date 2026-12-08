@@ -1,5 +1,4 @@
-import React from 'react';
-import { Select } from '@radix-ui/react-select'; // assuming radix is installed; otherwise use native select
+import React, { useId } from 'react';
 
 export type RoleOption = {
   value: string;
@@ -22,13 +21,21 @@ export const RoleSelect: React.FC<RoleSelectProps> = ({
   ],
   label = 'Rol',
 }) => {
+  const selectId = useId();
+
   return (
     <div className="space-y-1">
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{label}</label>
+      <label
+        htmlFor={selectId}
+        className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+      >
+        {label}
+      </label>
       <select
+        id={selectId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded border px-2 py-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

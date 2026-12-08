@@ -1,13 +1,15 @@
 import { create } from 'zustand';
 import { authApi } from '../api/auth.api';
-import { extractErrorMessage } from '../api/client';
+import { extractErrorMessage, setUnauthorizedHandler } from '../api/client';
 import type { LoginRequest, UserDto } from '../types';
 import { useCustomerStore } from './useCustomerStore';
+import { useToastStore } from './useToastStore';
 import { useUserStore } from './useUserStore';
 
 interface AuthState {
   user: UserDto | null;
   loading: boolean;
+  checkingSession: boolean;
   error: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -28,23 +30,35 @@ function getDerivedAuthState(user: UserDto | null) {
   };
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+let checkSessionInFlight: Promise<UserDto | null> | null = null;
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   ...getDerivedAuthState(null),
-  loading: true,
+  loading: false,
+  checkingSession: true,
   error: null,
 
   checkSession: async () => {
-    try {
-      set({ loading: true });
-      const currentUser = await authApi.getMe();
-      set({ ...getDerivedAuthState(currentUser), error: null });
-      return currentUser;
-    } catch {
-      set(getDerivedAuthState(null));
-      return null;
-    } finally {
-      set({ loading: false });
+    if (checkSessionInFlight) {
+      return checkSessionInFlight;
     }
+
+    checkSessionInFlight = (async () => {
+      try {
+        set({ checkingSession: true });
+        const currentUser = await authApi.getMe();
+        set({ ...getDerivedAuthState(currentUser), error: null });
+        return currentUser;
+      } catch {
+        set(getDerivedAuthState(null));
+        return null;
+      } finally {
+        checkSessionInFlight = null;
+        set({ checkingSession: false });
+      }
+    })();
+
+    return checkSessionInFlight;
   },
 
   login: async (credentials: LoginRequest) => {
@@ -71,9 +85,35 @@ export const useAuthStore = create<AuthState>((set) => ({
     } finally {
       useCustomerStore.getState().reset();
       useUserStore.getState().reset();
-      set({ ...getDerivedAuthState(null), error: null, loading: false });
+      set({ ...getDerivedAuthState(null), error: null, loading: false, checkingSession: false });
     }
   },
 
-  clearError: () => set({ error: null }),
+  clearError: () => {
+    if (get().error !== null) {
+      set({ error: null });
+    }
+  },
 }));
+
+setUnauthorizedHandler(() => {
+  const { isAuthenticated } = useAuthStore.getState();
+  if (!isAuthenticated) return;
+
+  useCustomerStore.getState().reset();
+  useUserStore.getState().reset();
+  useAuthStore.setState({
+    ...getDerivedAuthState(null),
+    error: null,
+    loading: false,
+    checkingSession: false,
+  });
+  useToastStore
+    .getState()
+    .showToast(
+      'Tu sesión ha expirado. Inicia sesión nuevamente para continuar.',
+      'warning',
+      'Sesión Expirada',
+      6000
+    );
+});

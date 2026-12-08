@@ -2,8 +2,10 @@ import { apiClient } from './client';
 import type { UserDto } from '../types';
 
 export const userApi = {
-  getAll: async (): Promise<UserDto[]> => {
-    const res = await apiClient.get<UserDto[]>('/users');
+  getAll: async (options?: { signal?: AbortSignal }): Promise<UserDto[]> => {
+    const res = await apiClient.get<UserDto[]>('/users', {
+      signal: options?.signal,
+    });
     return res.data;
   },
 

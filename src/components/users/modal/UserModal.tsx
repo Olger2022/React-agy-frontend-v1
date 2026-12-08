@@ -29,7 +29,13 @@ export const UserModal: React.FC<UserModalProps> = ({
           ? `Editando datos y roles de #${initialData?.id} (${initialData?.email})`
           : 'Crea una cuenta con rol estándar (ROLE_USER) por defecto'
       }
-      icon={isEditing ? <Save className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+      icon={
+        isEditing ? (
+          <Save className="w-4 h-4" aria-hidden="true" />
+        ) : (
+          <UserPlus className="w-4 h-4" aria-hidden="true" />
+        )
+      }
       iconWrapperClassName="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-400"
     >
       <UserForm

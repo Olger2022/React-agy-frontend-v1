@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { FieldWrapper } from './form/FieldWrapper';
 import { TextArea } from './ui/TextArea';
 
 interface TextAreaFieldProps {
+  ref?: React.Ref<HTMLTextAreaElement>;
   label?: string;
   name: string;
   value: string;
@@ -16,6 +18,7 @@ interface TextAreaFieldProps {
 }
 
 export const TextAreaField: React.FC<TextAreaFieldProps> = ({
+  ref,
   label,
   name,
   value,
@@ -28,18 +31,24 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
   focusColor = 'indigo',
   className = '',
 }) => {
+  const generatedId = useId();
+  const fieldId = `${name}-${generatedId}`;
+  const feedbackId = `${fieldId}-feedback`;
+  const hasFeedback = Boolean(error || helperText);
+
   return (
-    <div className={className}>
-      {label && (
-        <label
-          htmlFor={name}
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          {label}
-        </label>
-      )}
+    <FieldWrapper
+      id={fieldId}
+      feedbackId={feedbackId}
+      label={label}
+      error={error}
+      helperText={helperText}
+      helperClassName="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums"
+      className={className}
+    >
       <TextArea
-        id={name}
+        ref={ref}
+        id={fieldId}
         name={name}
         rows={rows}
         maxLength={maxLength}
@@ -48,12 +57,8 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
         onChange={onChange}
         hasError={!!error}
         focusColor={focusColor}
+        aria-describedby={hasFeedback ? feedbackId : undefined}
       />
-      {error ? (
-        <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{error}</p>
-      ) : helperText ? (
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{helperText}</p>
-      ) : null}
-    </div>
+    </FieldWrapper>
   );
 };

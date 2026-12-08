@@ -15,26 +15,27 @@ interface FormActionsProps {
 export const FormActions: React.FC<FormActionsProps> = ({
   onCancel,
   submitLabel,
-  submittingLabel = 'Guardando...',
+  submittingLabel = 'Guardando…',
   cancelLabel = 'Cancelar',
   submitting = false,
   accent = 'indigo',
-  submitIcon = <Save className="w-3.5 h-3.5" />,
+  submitIcon = <Save className="w-3.5 h-3.5" aria-hidden="true" />,
 }) => {
   return (
     <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={submitting}>
         {cancelLabel}
       </Button>
       <Button
         type="submit"
         variant={accent === 'amber' ? 'amber' : 'primary'}
         size="sm"
-        disabled={submitting}
+        loading={submitting}
+        loadingText={submittingLabel}
         leftIcon={submitIcon}
         className="px-5"
       >
-        {submitting ? submittingLabel : submitLabel}
+        {submitLabel}
       </Button>
     </div>
   );

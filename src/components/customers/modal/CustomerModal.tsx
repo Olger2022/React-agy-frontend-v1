@@ -27,7 +27,13 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
       subtitle={
         isEditing ? `Modificando ID #${initialData?.id}` : 'Validación con Zod y Spring Validation'
       }
-      icon={isEditing ? <Save className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+      icon={
+        isEditing ? (
+          <Save className="w-4 h-4" aria-hidden="true" />
+        ) : (
+          <UserPlus className="w-4 h-4" aria-hidden="true" />
+        )
+      }
     >
       <CustomerForm
         key={initialData?.id ?? 'new-customer'}

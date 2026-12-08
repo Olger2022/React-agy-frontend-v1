@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { FieldWrapper } from './form/FieldWrapper';
 import { TextInput } from './ui/TextInput';
 
 interface FormFieldProps {
+  ref?: React.Ref<HTMLInputElement>;
   label?: string;
   name: string;
   type?: string;
@@ -12,12 +14,19 @@ interface FormFieldProps {
   error?: string;
   helperText?: string;
   icon?: LucideIcon;
+  rightElement?: React.ReactNode;
   focusColor?: 'indigo' | 'amber';
   className?: string;
   errorClassName?: string;
+  autoComplete?: string;
+  spellCheck?: boolean;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  required?: boolean;
+  maxLength?: number;
 }
 
 export const FormField: React.FC<FormFieldProps> = ({
+  ref,
   label,
   name,
   type = 'text',
@@ -27,22 +36,34 @@ export const FormField: React.FC<FormFieldProps> = ({
   error,
   helperText,
   icon,
+  rightElement,
   focusColor = 'indigo',
   className = '',
-  errorClassName = 'text-[11px] text-rose-600 dark:text-rose-400 mt-1',
+  errorClassName,
+  autoComplete,
+  spellCheck,
+  inputMode,
+  required,
+  maxLength,
 }) => {
+  const generatedId = useId();
+  const inputId = `${name}-${generatedId}`;
+  const feedbackId = `${inputId}-feedback`;
+  const hasFeedback = Boolean(error || helperText);
+
   return (
-    <div className={className}>
-      {label && (
-        <label
-          htmlFor={name}
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          {label}
-        </label>
-      )}
+    <FieldWrapper
+      id={inputId}
+      feedbackId={feedbackId}
+      label={label}
+      error={error}
+      helperText={helperText}
+      errorClassName={errorClassName}
+      className={className}
+    >
       <TextInput
-        id={name}
+        ref={ref}
+        id={inputId}
         name={name}
         type={type}
         placeholder={placeholder}
@@ -50,13 +71,15 @@ export const FormField: React.FC<FormFieldProps> = ({
         onChange={onChange}
         hasError={!!error}
         icon={icon}
+        rightElement={rightElement}
         focusColor={focusColor}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
+        inputMode={inputMode}
+        required={required}
+        maxLength={maxLength}
+        aria-describedby={hasFeedback ? feedbackId : undefined}
       />
-      {error ? (
-        <p className={errorClassName}>{error}</p>
-      ) : helperText ? (
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{helperText}</p>
-      ) : null}
-    </div>
+    </FieldWrapper>
   );
 };

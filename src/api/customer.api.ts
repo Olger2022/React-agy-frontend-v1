@@ -7,8 +7,12 @@ export const customerApi = {
     return res.data;
   },
 
-  getPage: async (params?: PageRequestParams): Promise<PageResponse<CustomerDto>> => {
+  getPage: async (
+    params?: PageRequestParams,
+    options?: { signal?: AbortSignal }
+  ): Promise<PageResponse<CustomerDto>> => {
     const res = await apiClient.get<PageResponse<CustomerDto>>('/customers/page', {
+      signal: options?.signal,
       params: {
         page: params?.page ?? 0,
         size: params?.size ?? 10,

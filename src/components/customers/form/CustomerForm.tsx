@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { extractErrorMessage } from '../../../api/client';
 import { customerSchema } from '../../../schemas/customer.schema';
 import { validateWithZod } from '../../../schemas/validation';
@@ -28,12 +28,26 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  const nameRef = useRef<HTMLInputElement>(null);
+  const lastnameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
   const isEditing = !!initialData?.id;
 
   const clearFieldError = (field: string) => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
+  };
+
+  const focusFirstError = (nextErrors: Record<string, string>) => {
+    if (nextErrors.name) nameRef.current?.focus();
+    else if (nextErrors.lastname) lastnameRef.current?.focus();
+    else if (nextErrors.email) emailRef.current?.focus();
+    else if (nextErrors.phone) phoneRef.current?.focus();
+    else if (nextErrors.description) descriptionRef.current?.focus();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,6 +63,7 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
 
     if (!validation.success) {
       setErrors(validation.errors);
+      focusFirstError(validation.errors);
       return;
     }
 
@@ -78,14 +93,17 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto">
+    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto overscroll-contain">
       {apiError && <AlertBanner variant="error">{apiError}</AlertBanner>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <FormField
+          ref={nameRef}
           label="Nombre *"
           name="customer-name"
-          placeholder="Ej. Juan"
+          autoComplete="given-name"
+          required
+          placeholder="Ej. Juan…"
           value={name}
           onChange={(val) => {
             setName(val);
@@ -95,9 +113,12 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
         />
 
         <FormField
+          ref={lastnameRef}
           label="Apellido *"
           name="customer-lastname"
-          placeholder="Ej. Pérez"
+          autoComplete="family-name"
+          required
+          placeholder="Ej. Pérez…"
           value={lastname}
           onChange={(val) => {
             setLastname(val);
@@ -108,10 +129,14 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
       </div>
 
       <FormField
+        ref={emailRef}
         label="Correo Electrónico *"
         name="customer-email"
         type="email"
-        placeholder="juan.perez@example.com"
+        autoComplete="email"
+        spellCheck={false}
+        required
+        placeholder="Ej. juan.perez@example.com…"
         value={email}
         onChange={(val) => {
           setEmail(val);
@@ -121,9 +146,14 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
       />
 
       <FormField
+        ref={phoneRef}
         label="Teléfono (opcional)"
         name="customer-phone"
-        placeholder="555-0123"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        spellCheck={false}
+        placeholder="Ej. 555-0123…"
         value={phone}
         onChange={(val) => {
           setPhone(val);
@@ -133,9 +163,11 @@ export const CustomerForm: React.FC<CustomerFormProps> = ({
       />
 
       <TextAreaField
+        ref={descriptionRef}
         label="Descripción (opcional)"
         name="customer-description"
-        placeholder="Notas o descripción breve del cliente (máx. 255 caracteres)"
+        maxLength={255}
+        placeholder="Notas o descripción breve del cliente…"
         value={description}
         onChange={(val) => {
           setDescription(val);

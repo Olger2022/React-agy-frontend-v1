@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ChevronDown, ShieldCheck, UserCheck } from 'lucide-react';
+import { FieldWrapper } from '../../common/form/FieldWrapper';
 
 interface RoleSelectorProps {
+  label?: string;
   roles: string[];
   onChange: (nextRoles: string[]) => void;
   error?: string;
@@ -23,10 +25,13 @@ const ROLE_OPTIONS: Record<RoleOptionKey, { label: string; description: string; 
 };
 
 export const RoleSelector: React.FC<RoleSelectorProps> = ({
+  label = 'Rol de Usuario *',
   roles,
   onChange,
   error,
 }) => {
+  const selectId = useId();
+  const feedbackId = `${selectId}-feedback`;
   const selectedKey: RoleOptionKey = roles.includes('ROLE_ADMIN') ? 'ADMIN' : 'USER';
   const currentOption = ROLE_OPTIONS[selectedKey];
 
@@ -36,42 +41,50 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
   };
 
   return (
-    <div className="space-y-1.5">
+    <FieldWrapper
+      id={selectId}
+      feedbackId={feedbackId}
+      label={label}
+      labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+      error={error}
+      helperText={currentOption.description}
+      errorClassName="text-[11px] text-rose-600 dark:text-rose-400 mt-1.5"
+      helperClassName="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5"
+    >
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center"
+        >
           {selectedKey === 'ADMIN' ? (
-            <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           ) : (
-            <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
           )}
         </div>
 
         <select
-          id="user-role-select"
+          id={selectId}
           name="roles"
           value={selectedKey}
           onChange={handleSelectChange}
-          aria-label="Seleccionar rol de usuario"
-          className={`w-full appearance-none pl-9 pr-9 py-2.5 text-sm font-medium rounded-xl border bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 transition-all focus:outline-none focus:ring-2 cursor-pointer ${
+          aria-invalid={!!error || undefined}
+          aria-describedby={feedbackId}
+          className={`w-full appearance-none pl-9 pr-9 py-2.5 text-sm font-medium rounded-xl border bg-white dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 transition-[border-color,box-shadow,background-color] duration-150 focus:outline-none focus:ring-4 cursor-pointer shadow-2xs ${
             error
-              ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/20'
-              : 'border-slate-200 dark:border-slate-700 focus:border-amber-500 focus:ring-amber-500/20'
+              ? 'border-rose-400 dark:border-rose-600 focus:border-rose-500 focus:ring-rose-500/20'
+              : 'border-slate-200 dark:border-slate-700/90 hover:border-slate-300 dark:hover:border-slate-600 focus:border-amber-500 focus:ring-amber-500/20'
           }`}
         >
           <option value="USER">Usuario Estándar — Solo lectura de clientes</option>
           <option value="ADMIN">Administrador — Acceso total al sistema</option>
         </select>
 
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500"
+        />
       </div>
-
-      {error ? (
-        <p className="text-[11px] text-rose-600 dark:text-rose-400">{error}</p>
-      ) : (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          {currentOption.description}
-        </p>
-      )}
-    </div>
+    </FieldWrapper>
   );
 };

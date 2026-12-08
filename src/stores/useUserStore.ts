@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { create } from 'zustand';
 import { userApi } from '../api/user.api';
 import { extractErrorMessage } from '../api/client';
@@ -7,6 +8,7 @@ import { useToastStore } from './useToastStore';
 interface UserState {
   users: UserDto[];
   loading: boolean;
+  requestId: number;
   fetchUsers: () => Promise<void>;
   createUser: (data: UserDto) => Promise<UserDto>;
   updateUser: (id: number, data: UserDto) => Promise<UserDto>;
@@ -14,21 +16,36 @@ interface UserState {
   reset: () => void;
 }
 
-export const useUserStore = create<UserState>((set) => ({
+let usersAbortController: AbortController | null = null;
+
+export const useUserStore = create<UserState>((set, get) => ({
   users: [],
   loading: false,
+  requestId: 0,
 
   fetchUsers: async () => {
-    set({ loading: true });
+    usersAbortController?.abort();
+    const controller = new AbortController();
+    usersAbortController = controller;
+
+    const currentRequestId = get().requestId + 1;
+    set({ requestId: currentRequestId, loading: true });
     try {
-      const data = await userApi.getAll();
+      const data = await userApi.getAll({ signal: controller.signal });
+      if (get().requestId !== currentRequestId) return;
       set({ users: data });
     } catch (err) {
+      if (axios.isCancel(err) || get().requestId !== currentRequestId) return;
       useToastStore
         .getState()
         .showToast(extractErrorMessage(err), 'error', 'Error al cargar usuarios');
     } finally {
-      set({ loading: false });
+      if (usersAbortController === controller) {
+        usersAbortController = null;
+      }
+      if (get().requestId === currentRequestId) {
+        set({ loading: false });
+      }
     }
   },
 
@@ -78,5 +95,9 @@ export const useUserStore = create<UserState>((set) => ({
       );
   },
 
-  reset: () => set({ users: [], loading: false }),
+  reset: () => {
+    usersAbortController?.abort();
+    usersAbortController = null;
+    set((state) => ({ users: [], loading: false, requestId: state.requestId + 1 }));
+  },
 }));

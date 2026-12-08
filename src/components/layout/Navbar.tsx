@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useToastStore } from '../../stores/useToastStore';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { NavbarBrand } from './NavbarBrand';
-import { NavbarLinks } from './NavbarLinks';
+import { DesktopNavbarLinks, MobileNavbarLinks } from './NavbarLinks';
 import { NavbarUserMenu } from './NavbarUserMenu';
 
 export const Navbar: React.FC = () => {
@@ -15,6 +15,17 @@ export const Navbar: React.FC = () => {
   const showToast = useToastStore((state) => state.showToast);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
   const handleLogout = async () => {
     await logout();
     setMobileMenuOpen(false);
@@ -22,11 +33,11 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors duration-200">
+    <header className="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-2xs transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
           <NavbarBrand />
-          <NavbarLinks isAuthenticated={isAuthenticated} isAdmin={isAdmin} />
+          <DesktopNavbarLinks isAuthenticated={isAuthenticated} isAdmin={isAdmin} />
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
@@ -43,9 +54,13 @@ export const Navbar: React.FC = () => {
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
                 aria-expanded={mobileMenuOpen}
-                className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
               >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {mobileMenuOpen ? (
+                  <X className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="w-5 h-5" aria-hidden="true" />
+                )}
               </button>
             )}
           </div>
@@ -53,10 +68,9 @@ export const Navbar: React.FC = () => {
 
         {isAuthenticated && mobileMenuOpen && (
           <div className="md:hidden py-3 border-t border-slate-200/70 dark:border-slate-800 animate-fadeIn">
-            <NavbarLinks
+            <MobileNavbarLinks
               isAuthenticated={isAuthenticated}
               isAdmin={isAdmin}
-              mobile
               onNavigate={() => setMobileMenuOpen(false)}
             />
           </div>

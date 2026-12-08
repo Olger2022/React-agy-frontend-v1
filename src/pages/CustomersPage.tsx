@@ -1,19 +1,31 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useCallback, useState } from 'react';
 import { RefreshCw, UserPlus, Users } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';
 import { Button } from '../components/common/ui/Button';
-import { CustomerModal, CustomersTable } from '../components/customers';
+import { CustomersTable } from '../components/customers/table/CustomersTable';
 import { usePaginatedCustomers } from '../hooks/usePaginatedCustomers';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from '../stores/useToastStore';
 import type { CustomerDto } from '../types';
 
+const loadCustomerModal = () =>
+  import('../components/customers/modal/CustomerModal').then((m) => ({
+    default: m.CustomerModal,
+  }));
+
+const CustomerModal = lazy(loadCustomerModal);
+
+const preloadCustomerModal = () => {
+  void loadCustomerModal();
+};
+
 export const CustomersPage: React.FC = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isAdmin = useAuthStore((state) => state.isAdmin);
+  const checkingSession = useAuthStore((state) => state.checkingSession);
   const showToast = useToastStore((state) => state.showToast);
 
   const {
@@ -40,39 +52,52 @@ export const CustomersPage: React.FC = () => {
   const [customerToDelete, setCustomerToDelete] = useState<CustomerDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const handleOpenCreate = () => {
+  const selectedCustomerId = selectedCustomer?.id;
+
+  const handleOpenCreate = useCallback(() => {
     setSelectedCustomer(null);
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleOpenEdit = (customer: CustomerDto) => {
+  const handleOpenEdit = useCallback((customer: CustomerDto) => {
     setSelectedCustomer(customer);
     setModalOpen(true);
-  };
+  }, []);
 
-  const handleSaveCustomer = async (data: CustomerDto) => {
-    if (selectedCustomer?.id) {
-      await updateCustomer(selectedCustomer.id, data);
-    } else {
-      await createCustomer(data);
-    }
-  };
+  const handleCloseModal = useCallback(() => {
+    setModalOpen(false);
+    setSelectedCustomer(null);
+  }, []);
 
-  const handleRequestDelete = (customer: CustomerDto) => {
-    if (!isAdmin) {
-      showToast(
-        'Solo los administradores tienen permisos para eliminar clientes.',
-        'warning',
-        'Permiso Denegado',
-        5000
-      );
-      return;
-    }
-    setCustomerToDelete(customer);
-    setConfirmOpen(true);
-  };
+  const handleSaveCustomer = useCallback(
+    async (data: CustomerDto) => {
+      if (selectedCustomerId) {
+        await updateCustomer(selectedCustomerId, data);
+      } else {
+        await createCustomer(data);
+      }
+    },
+    [selectedCustomerId, updateCustomer, createCustomer]
+  );
 
-  const handleConfirmDelete = async () => {
+  const handleRequestDelete = useCallback(
+    (customer: CustomerDto) => {
+      if (!isAdmin) {
+        showToast(
+          'Solo los administradores tienen permisos para eliminar clientes.',
+          'warning',
+          'Permiso Denegado',
+          5000
+        );
+        return;
+      }
+      setCustomerToDelete(customer);
+      setConfirmOpen(true);
+    },
+    [isAdmin, showToast]
+  );
+
+  const handleConfirmDelete = useCallback(async () => {
     if (!customerToDelete?.id) return;
 
     setDeleting(true);
@@ -85,12 +110,17 @@ export const CustomersPage: React.FC = () => {
     } finally {
       setDeleting(false);
     }
-  };
+  }, [customerToDelete, deleteCustomer, showToast]);
+
+  const handleCancelDelete = useCallback(() => {
+    setConfirmOpen(false);
+    setCustomerToDelete(null);
+  }, []);
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
       <PageHeader
-        icon={<Users className="w-5 h-5" />}
+        icon={<Users className="w-5 h-5" aria-hidden="true" />}
         title="Gestión de Clientes"
         subtitle="Consulta y administración organizada de la cartera de clientes."
         actions={
@@ -100,9 +130,10 @@ export const CustomersPage: React.FC = () => {
               variant="emerald"
               size="sm"
               onClick={refresh}
-              disabled={loading}
+              disabled={loading || !isAuthenticated}
               leftIcon={
                 <RefreshCw
+                  aria-hidden="true"
                   className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
                 />
               }
@@ -116,7 +147,9 @@ export const CustomersPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={handleOpenCreate}
-                leftIcon={<UserPlus className="w-4 h-4" />}
+                onMouseEnter={preloadCustomerModal}
+                onFocus={preloadCustomerModal}
+                leftIcon={<UserPlus className="w-4 h-4" aria-hidden="true" />}
                 className="px-4"
               >
                 Nuevo Cliente
@@ -126,7 +159,7 @@ export const CustomersPage: React.FC = () => {
         }
       />
 
-      {!isAuthenticated ? (
+      {checkingSession ? null : !isAuthenticated ? (
         <AlertBanner variant="warning" title="Sesión Requerida">
           Inicia sesión desde el botón superior para consultar y gestionar los clientes registrados.
         </AlertBanner>
@@ -137,44 +170,49 @@ export const CustomersPage: React.FC = () => {
         </AlertBanner>
       ) : null}
 
-      <CustomersTable
-        customers={customers}
-        isAuthenticated={isAuthenticated}
-        isAdmin={isAdmin}
-        loading={loading}
-        searchTerm={searchTerm}
-        debouncedSearch={debouncedSearch}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        pageSize={pageSize}
-        onSearchChange={handleSearchChange}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        onEdit={handleOpenEdit}
-        onDelete={handleRequestDelete}
-      />
+      <div onMouseEnter={isAdmin ? preloadCustomerModal : undefined}>
+        <CustomersTable
+          customers={customers}
+          isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
+          loading={checkingSession || loading}
+          searchTerm={searchTerm}
+          debouncedSearch={debouncedSearch}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onSearchChange={handleSearchChange}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          onEdit={handleOpenEdit}
+          onDelete={handleRequestDelete}
+        />
+      </div>
 
-      <CustomerModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSave={handleSaveCustomer}
-        initialData={selectedCustomer}
-      />
+      {isAdmin && modalOpen && (
+        <Suspense fallback={null}>
+          <CustomerModal
+            isOpen={modalOpen}
+            onClose={handleCloseModal}
+            onSave={handleSaveCustomer}
+            initialData={selectedCustomer}
+          />
+        </Suspense>
+      )}
 
-      <ConfirmDialog
-        isOpen={confirmOpen}
-        title="¿Eliminar cliente del sistema?"
-        message={`Esta acción eliminará de forma irreversible el registro de "${customerToDelete?.name} ${customerToDelete?.lastname}" (${customerToDelete?.email}).`}
-        confirmLabel="Eliminar definitivamente"
-        cancelLabel="Cancelar"
-        isLoading={deleting}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          setConfirmOpen(false);
-          setCustomerToDelete(null);
-        }}
-      />
+      {isAdmin && (
+        <ConfirmDialog
+          isOpen={confirmOpen}
+          title="¿Eliminar cliente del sistema?"
+          message={`Esta acción eliminará de forma irreversible el registro de "${customerToDelete?.name} ${customerToDelete?.lastname}" (${customerToDelete?.email}).`}
+          confirmLabel="Eliminar definitivamente"
+          cancelLabel="Cancelar"
+          isLoading={deleting}
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
+        />
+      )}
     </div>
   );
 };

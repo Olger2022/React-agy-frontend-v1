@@ -4,7 +4,7 @@ import { DataTableShell } from '../components/common/table/DataTableShell';
 import { Table, TableHead, TableHeaderRow, TableHeaderCell, TableBody, TableRow, TableCell } from '../components/common/table/Table';
 import { Button } from '../components/common/ui/Button';
 import { Plus } from 'lucide-react';
-import ProviderModal from '../components/providers/ProviderModal';
+import ProviderModal, { type Provider } from '../components/providers/ProviderModal';
 
 /**
  * ProviderPage – muestra una tabla simple de proveedores y permite crear/editar
@@ -12,28 +12,28 @@ import ProviderModal from '../components/providers/ProviderModal';
  * deberán conectarse a la API y al store correspondiente.
  */
 const ProviderPage: React.FC = () => {
-  const [providers, setProviders] = useState([
+  const [providers, setProviders] = useState<Provider[]>([
     { id: 1, name: 'Proveedor A', email: 'a@proveedor.com' },
     { id: 2, name: 'Proveedor B', email: 'b@proveedor.com' },
   ]);
   const [isModalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<any>(null);
+  const [editing, setEditing] = useState<Provider | null>(null);
 
   const openCreate = () => {
     setEditing(null);
     setModalOpen(true);
   };
-  const openEdit = (provider: any) => {
+  const openEdit = (provider: Provider) => {
     setEditing(provider);
     setModalOpen(true);
   };
   const closeModal = () => setModalOpen(false);
 
-  const saveProvider = (provider: any) => {
+  const saveProvider = (provider: Provider) => {
     if (editing) {
       setProviders((prev) => prev.map((p) => (p.id === provider.id ? provider : p)));
     } else {
-      const newProvider = { ...provider, id: Date.now() };
+      const newProvider: Provider = { ...provider, id: Date.now() };
       setProviders((prev) => [...prev, newProvider]);
     }
     closeModal();

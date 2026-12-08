@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { extractErrorMessage } from '../../../api/client';
 import {
   createUserSchema,
@@ -22,6 +23,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
   const [name, setName] = useState(initialData?.name ?? '');
   const [email, setEmail] = useState(initialData?.email ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [roles, setRoles] = useState<string[]>(
     initialData?.roles?.length ? initialData.roles : DEFAULT_USER_ROLES
   );
@@ -29,12 +31,22 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
   const isEditing = !!initialData?.id;
 
   const clearFieldError = (field: string) => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
     }
+  };
+
+  const focusFirstError = (nextErrors: Record<string, string>) => {
+    if (nextErrors.name) nameRef.current?.focus();
+    else if (nextErrors.email) emailRef.current?.focus();
+    else if (nextErrors.password) passwordRef.current?.focus();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,6 +68,7 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
 
     if (!validation.success) {
       setErrors(validation.errors);
+      focusFirstError(validation.errors);
       return;
     }
 
@@ -83,13 +96,16 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto">
+    <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 overflow-y-auto overscroll-contain">
       {apiError && <AlertBanner variant="error">{apiError}</AlertBanner>}
 
       <FormField
+        ref={nameRef}
         label="Nombre Completo *"
         name="user-name"
-        placeholder="Ej. Roberto Guzmán"
+        autoComplete="name"
+        required
+        placeholder="Ej. Roberto Guzmán…"
         value={name}
         onChange={(val) => {
           setName(val);
@@ -100,10 +116,14 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
       />
 
       <FormField
+        ref={emailRef}
         label="Correo Electrónico *"
         name="user-email"
         type="email"
-        placeholder="roberto.guzman@empresa.com"
+        autoComplete="email"
+        spellCheck={false}
+        required
+        placeholder="Ej. roberto.guzman@empresa.com…"
         value={email}
         onChange={(val) => {
           setEmail(val);
@@ -114,10 +134,13 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
       />
 
       <FormField
+        ref={passwordRef}
         label={isEditing ? 'Nueva Contraseña (opcional)' : 'Contraseña de Acceso *'}
         name="user-password"
-        type="password"
-        placeholder={isEditing ? 'Dejar en blanco para conservar la actual' : 'Mínimo 6 caracteres'}
+        type={showPassword ? 'text' : 'password'}
+        autoComplete="new-password"
+        required={!isEditing}
+        placeholder={isEditing ? 'Dejar en blanco para conservar la actual…' : 'Mínimo 6 caracteres…'}
         value={password}
         onChange={(val) => {
           setPassword(val);
@@ -130,24 +153,31 @@ export const UserForm: React.FC<UserFormProps> = ({ initialData, onSave, onCance
             : 'La contraseña se almacenará de forma segura y cifrada.'
         }
         focusColor="amber"
+        rightElement={
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            aria-pressed={showPassword}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer"
+          >
+            {showPassword ? (
+              <EyeOff className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Eye className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+        }
       />
 
-      <div>
-        <label
-          htmlFor="user-role-select"
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-        >
-          Rol de Usuario *
-        </label>
-        <RoleSelector
-          roles={roles}
-          onChange={(nextRoles) => {
-            setRoles(nextRoles);
-            clearFieldError('roles');
-          }}
-          error={errors.roles}
-        />
-      </div>
+      <RoleSelector
+        roles={roles}
+        onChange={(nextRoles) => {
+          setRoles(nextRoles);
+          clearFieldError('roles');
+        }}
+        error={errors.roles}
+      />
 
       <FormActions
         onCancel={onCancel}

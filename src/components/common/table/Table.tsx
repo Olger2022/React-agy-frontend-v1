@@ -12,7 +12,7 @@ export const Table: React.FC<TableProps> = ({ children, className = '' }) => (
 );
 
 export const TableHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
+  <thead className="bg-slate-50/90 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-semibold border-b border-slate-200/80 dark:border-slate-800">
     {children}
   </thead>
 );
@@ -23,20 +23,21 @@ export const TableHeaderRow: React.FC<{ children: React.ReactNode }> = ({ childr
 
 interface TableHeaderCellProps {
   children: React.ReactNode;
-  compact?: boolean;
   align?: 'left' | 'right';
   className?: string;
 }
 
 export const TableHeaderCell: React.FC<TableHeaderCellProps> = ({
   children,
-  compact = false,
   align = 'left',
   className = '',
 }) => {
-  const pad = compact ? 'px-4 py-3' : 'px-6 py-3.5';
   const alignClass = align === 'right' ? 'text-right' : '';
-  return <th className={`${pad} ${alignClass} ${className}`}>{children}</th>;
+  return (
+    <th scope="col" className={`px-6 py-3.5 ${alignClass} ${className}`}>
+      {children}
+    </th>
+  );
 };
 
 export const TableBody: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -56,18 +57,15 @@ export const TableRow: React.FC<TableRowProps> = ({ children, className = '' }) 
 
 interface TableCellProps {
   children: React.ReactNode;
-  compact?: boolean;
   align?: 'left' | 'right';
   className?: string;
 }
 
 export const TableCell: React.FC<TableCellProps> = ({
   children,
-  compact = false,
   align = 'left',
   className = '',
 }) => {
-  const pad = compact ? 'px-4 py-3' : 'px-6 py-4';
   const alignClass = align === 'right' ? 'text-right' : '';
-  return <td className={`${pad} ${alignClass} ${className}`}>{children}</td>;
+  return <td className={`px-6 py-4 ${alignClass} ${className}`}>{children}</td>;
 };

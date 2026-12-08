@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { loginSchema, type LoginFormValues } from '../../schemas/auth.schema';
 import { validateWithZod } from '../../schemas/validation';
@@ -21,6 +21,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
   const clearError = (field: 'email' | 'password') => {
     if (fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: '' }));
@@ -32,6 +35,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     const validation = validateWithZod(loginSchema, { email, password });
     if (!validation.success) {
       setFieldErrors(validation.errors);
+      if (validation.errors.email) {
+        emailRef.current?.focus();
+      } else if (validation.errors.password) {
+        passwordRef.current?.focus();
+      }
       return;
     }
 
@@ -50,10 +58,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <FormField
+        ref={emailRef}
         label="Correo Electrónico"
-        name="login-email"
+        name="email"
         type="email"
-        placeholder="correo@empresa.com"
+        autoComplete="email"
+        spellCheck={false}
+        required
+        placeholder="correo@empresa.com…"
         value={email}
         onChange={(value) => {
           setEmail(value);
@@ -63,39 +75,45 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         icon={Mail}
       />
 
-      <div>
-        <div className="relative">
-          <FormField
-            label="Contraseña"
-            name="login-password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Ingresa tu contraseña"
-            value={password}
-            onChange={(value) => {
-              setPassword(value);
-              clearError('password');
-            }}
-            error={fieldErrors.password}
-            icon={KeyRound}
-          />
+      <FormField
+        ref={passwordRef}
+        label="Contraseña"
+        name="password"
+        type={showPassword ? 'text' : 'password'}
+        autoComplete="current-password"
+        required
+        placeholder="Ingresa tu contraseña…"
+        value={password}
+        onChange={(value) => {
+          setPassword(value);
+          clearError('password');
+        }}
+        error={fieldErrors.password}
+        icon={KeyRound}
+        rightElement={
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            className="absolute right-3 top-[30px] p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            aria-pressed={showPassword}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
           >
-            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {showPassword ? (
+              <EyeOff className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Eye className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <Button
         type="submit"
         variant="primary"
         size="lg"
         loading={loading}
-        loadingText="Verificando acceso..."
-        rightIcon={<ArrowRight className="w-4 h-4" />}
+        loadingText="Verificando acceso…"
+        rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
         className="w-full"
       >
         Iniciar Sesión

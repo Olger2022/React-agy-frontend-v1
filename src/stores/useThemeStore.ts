@@ -28,6 +28,10 @@ function applyTheme(theme: Theme): void {
     } else {
       root.classList.remove('dark');
     }
+    const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.content = theme === 'dark' ? '#020617' : '#f8fafc';
+    }
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem('theme', theme);

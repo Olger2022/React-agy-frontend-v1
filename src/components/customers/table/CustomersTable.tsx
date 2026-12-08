@@ -1,10 +1,14 @@
 import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { Lock, LogIn, SearchX, Users } from 'lucide-react';
 import type { CustomerDto } from '../../../types';
 import { Pagination } from '../../common/Pagination';
 import { DataTableShell } from '../../common/table/DataTableShell';
 import { Table, TableBody } from '../../common/table/Table';
 import { TableToolbar } from '../../common/table/TableToolbar';
 import { TableStateRow } from '../../common/TableStateRow';
+import { Button } from '../../common/ui/Button';
+import { buttonVariants } from '../../common/ui/buttonStyles';
 import { CustomerTableRow } from './CustomerTableRow';
 import { CustomersTableHeader } from './CustomersTableHeader';
 
@@ -19,13 +23,14 @@ interface CustomersTableProps {
   totalPages: number;
   totalElements: number;
   pageSize: number;
-  compact?: boolean;
   onSearchChange: (value: string) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onEdit: (customer: CustomerDto) => void;
   onDelete: (customer: CustomerDto) => void;
 }
+
+const NUMBER_FORMAT = new Intl.NumberFormat('es');
 
 export const CustomersTable: React.FC<CustomersTableProps> = ({
   customers,
@@ -38,7 +43,6 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   totalPages,
   totalElements,
   pageSize,
-  compact = false,
   onSearchChange,
   onPageChange,
   onPageSizeChange,
@@ -47,20 +51,52 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
 }) => {
   const colSpan = isAdmin ? 6 : 5;
 
+  const emptyState = !isAuthenticated
+    ? {
+        icon: <Lock className="w-6 h-6" />,
+        title: 'Autenticación requerida',
+        text: 'Debes iniciar sesión para consultar y administrar la cartera de clientes.',
+        action: (
+          <NavLink
+            to="/login"
+            className={buttonVariants({ variant: 'primary', size: 'sm' })}
+          >
+            <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Iniciar Sesión</span>
+          </NavLink>
+        ),
+      }
+    : debouncedSearch
+      ? {
+          icon: <SearchX className="w-6 h-6" />,
+          title: 'Sin coincidencias',
+          text: `No se encontraron clientes para «${debouncedSearch}». Prueba con otro término o limpia el filtro.`,
+          action: (
+            <Button variant="secondary" size="xs" onClick={() => onSearchChange('')}>
+              Limpiar búsqueda
+            </Button>
+          ),
+        }
+      : {
+          icon: <Users className="w-6 h-6" />,
+          title: 'Cartera de clientes vacía',
+          text: 'Aún no hay clientes registrados en el sistema.',
+          action: undefined,
+        };
+
   return (
     <DataTableShell
-      compact={compact}
       toolbar={
         <TableToolbar
           searchTerm={searchTerm}
           onSearchChange={onSearchChange}
-          searchPlaceholder="Buscar por nombre, apellido, correo, teléfono o descripción..."
-          compact={compact}
+          searchPlaceholder="Buscar por nombre, apellido, correo, teléfono o descripción…"
           summaryText={
-            <>
-              {totalElements} {totalElements === 1 ? 'cliente' : 'clientes'}{' '}
+            <span className="tabular-nums">
+              {NUMBER_FORMAT.format(totalElements)}{' '}
+              {totalElements === 1 ? 'cliente' : 'clientes'}{' '}
               {debouncedSearch ? 'encontrados' : 'en total'}
-            </>
+            </span>
           }
         />
       }
@@ -79,18 +115,17 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
       }
     >
       <Table>
-        <CustomersTableHeader isAdmin={isAdmin} compact={compact} />
+        <CustomersTableHeader isAdmin={isAdmin} />
         <TableBody>
           {loading || customers.length === 0 ? (
             <TableStateRow
               colSpan={colSpan}
               loading={loading}
-              loadingText="Cargando clientes..."
-              emptyText={
-                isAuthenticated
-                  ? 'No se encontraron clientes coincidentes.'
-                  : 'Debes iniciar sesión para consultar los clientes.'
-              }
+              loadingText="Cargando clientes…"
+              emptyIcon={emptyState.icon}
+              emptyTitle={emptyState.title}
+              emptyText={emptyState.text}
+              emptyAction={emptyState.action}
             />
           ) : (
             customers.map((customer) => (
@@ -98,7 +133,6 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
                 key={customer.id}
                 customer={customer}
                 isAdmin={isAdmin}
-                compact={compact}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />

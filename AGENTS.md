@@ -37,6 +37,9 @@ Ejecutar desde la raíz de `4-react-app`:
 - Proxy de desarrollo (`vite.config.ts`):
   - `/api` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
   - `/actuator` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
+- Despliegue (**Vercel** y **Docker**):
+  - `vercel.json`: preset Vite, rewrite SPA `/(.*) -> /index.html` y cabeceras de seguridad/caché. Configurar `VITE_API_BASE_URL` en Vercel apuntando al backend Docker HTTPS (con `JWT_COOKIE_SECURE=true`, `JWT_COOKIE_SAME_SITE=None` y `CORS_ALLOWED_ORIGINS` en el backend).
+  - `Dockerfile` + `nginx.conf` + `.dockerignore`: build multi-etapa Node 22 → Nginx 1.27 Alpine con fallback SPA y `HEALTHCHECK`.
 
 Para probar flujos completos de autenticación y datos reales, el backend Spring Boot debe estar activo en el puerto `8080`.
 

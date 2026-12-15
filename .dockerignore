@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+.vscode
+.agents
+node_modules
+dist
+*.md
+skills-lock.json

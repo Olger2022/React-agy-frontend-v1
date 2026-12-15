@@ -16,7 +16,7 @@ Aplicación frontend SPA empresarial desarrollada con **React 19**, **TypeScript
   - Tabla paginada (`/api/customers/page`) con buscador en tiempo real, selector de tamaño de página y acceso directo a las facturas de cada cliente.
   - Creación, edición y eliminación para `ROLE_ADMIN` con validación compartida (**Zod** en cliente + **Jakarta Validation** en servidor).
 - **Sistema de Facturación (`/invoices`)**:
-  - Gestión completa de facturas con múltiples líneas de detalle (`InvoiceItem`), cálculo automático de subtotales y totales, y estados (`DRAFT`, `ISSUED`, `PAID`, `CANCELLED`).
+  - Gestión completa de facturas con múltiples líneas de detalle (`InvoiceItem`), cálculo automático de subtotales y totales, y estados (`DRAFT`, `PENDING`, `PAID`, `CANCELLED`).
   - Filtrado por cliente (`/invoices?customerId=<id>`), búsqueda por número/cliente, paginación y modal de vista detallada (`InvoiceDetailModal`).
 - **Gestión de Usuarios (`/users`, exclusivo `ROLE_ADMIN`)**:
   - Listado, creación (con `ROLE_USER` por defecto), edición de datos/roles (`ROLE_ADMIN`, `ROLE_USER`) y eliminación con diálogo de confirmación.
@@ -94,3 +94,32 @@ Disponible en `http://localhost:5173`. `apiClient` y `actuatorClient` utilizan `
 - `npm run lint`: ejecuta `oxlint` según `.oxlintrc.json`.
 - `npm run build`: verifica tipos con `tsc -b` y genera el bundle de producción en `dist/`.
 - `npm run preview`: previsualiza el build de producción localmente.
+
+---
+
+## Despliegue en Vercel y Docker
+
+### Vercel (Recomendado para el Frontend)
+
+El repositorio incluye `vercel.json` preconfigurado para Vite + React Router SPA (rewrite `/(.*) -> /index.html`, cabeceras de seguridad y caché inmutable para `/assets/*`).
+
+1. Importa el repositorio `React-agy-frontend-v1` en Vercel.
+2. En **Project Settings → Environment Variables**, agrega:
+   ```env
+   VITE_API_BASE_URL=https://<tu-backend-docker>
+   ```
+3. En el backend Docker (`3-spring-api`), habilita cookies cross-site y CORS para tu dominio de Vercel:
+   ```env
+   JWT_COOKIE_SECURE=true
+   JWT_COOKIE_SAME_SITE=None
+   CORS_ALLOWED_ORIGINS=https://<tu-app>.vercel.app,https://<tu-app>-*.vercel.app
+   ```
+
+### Docker
+
+También incluye `Dockerfile` multi-etapa (`node:22-alpine` → `nginx:1.27-alpine`) y `nginx.conf` con fallback SPA y `HEALTHCHECK`:
+
+```bash
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t react-agy-frontend-v1:latest .
+docker run -p 5173:80 react-agy-frontend-v1:latest
+```

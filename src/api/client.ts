@@ -2,8 +2,14 @@ import axios from 'axios';
 import type { AxiosError } from 'axios';
 import type { ApiErrorResponse } from '../types';
 
+const rawBackendUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
+const backendBaseUrl = rawBackendUrl.replace(/\/+$/, '').replace(/\/api$/, '');
+
+export const API_BASE_URL = backendBaseUrl ? `${backendBaseUrl}/api` : '/api';
+export const ACTUATOR_BASE_URL = backendBaseUrl ? `${backendBaseUrl}/actuator` : '/actuator';
+
 export const apiClient = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -12,7 +18,7 @@ export const apiClient = axios.create({
 });
 
 export const actuatorClient = axios.create({
-  baseURL: '/actuator',
+  baseURL: ACTUATOR_BASE_URL,
   timeout: 5000,
 });
 

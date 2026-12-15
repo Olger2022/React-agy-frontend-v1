@@ -30,9 +30,13 @@ Ejecutar desde la raíz de `4-react-app`:
 | `npm run build` | Verifica tipos con `tsc -b` y genera el bundle en `dist/` |
 | `npm run preview` | Previsualiza localmente el build de producción |
 
-### Proxy de Desarrollo (`vite.config.ts`)
-- `/api` → `http://localhost:8080`
-- `/actuator` → `http://localhost:8080`
+### Variables de Entorno (`.env`) y Proxy de Desarrollo (`vite.config.ts`)
+- **`VITE_API_BASE_URL`** (`.env`, plantilla en `.env.example`, tipada en `src/vite-env.d.ts`): URL base del servidor backend (ej. `http://localhost:8080`).
+  - `apiClient` usa `${VITE_API_BASE_URL}/api` (o `/api` si está vacío).
+  - `actuatorClient` usa `${VITE_API_BASE_URL}/actuator` (o `/actuator` si está vacío).
+- Proxy de desarrollo (`vite.config.ts`):
+  - `/api` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
+  - `/actuator` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
 
 Para probar flujos completos de autenticación y datos reales, el backend Spring Boot debe estar activo en el puerto `8080`.
 
@@ -108,7 +112,7 @@ src/
   - `react/rules-of-hooks` es `error` y `react/only-export-components` es `warn`.
 
 ### Arquitectura y Estado
-- **Capa API (`src/api/`)**: todas las peticiones pasan por `apiClient` (`baseURL: '/api'`, `withCredentials: true`) o `actuatorClient` (`baseURL: '/actuator'`). No guardar tokens JWT manualmente en `localStorage`; la sesión depende de cookies `HttpOnly`.
+- **Capa API (`src/api/`)**: todas las peticiones pasan por `apiClient` (`baseURL: API_BASE_URL`, `withCredentials: true`) o `actuatorClient` (`baseURL: ACTUATOR_BASE_URL`), derivadas de `import.meta.env.VITE_API_BASE_URL` (con respaldo a `/api` y `/actuator`). No guardar tokens JWT manualmente en `localStorage`; la sesión depende de cookies `HttpOnly`.
 - **Manejo de errores**: usar `extractErrorMessage(error)` de `src/api/client.ts` para normalizar mensajes de error de Axios/Spring Boot (incluyendo mapas `errors` de validación en backend).
 - **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/api/`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore`, `useInvoiceStore` y `useUserStore`.
 - **Validación (`src/schemas/`)**: validar entradas de formularios con Zod mediante `validateWithZod(schema, data)` antes de enviar mutaciones al backend.

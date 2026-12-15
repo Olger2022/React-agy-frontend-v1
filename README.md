@@ -60,14 +60,22 @@ cd ../3-spring-api
 ./mvnw spring-boot:run
 ```
 
-### 2. Iniciar el Frontend (`React-agy-frontend-v1`)
+### 2. Configurar Variables de Entorno y Iniciar el Frontend (`React-agy-frontend-v1`)
+
+Copia `.env.example` a `.env` (o edita `.env`) y define la URL base del backend:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+> Si dejas `VITE_API_BASE_URL` vacío, los clientes Axios usarán rutas relativas (`/api` y `/actuator`), ideales cuando se sirve detrás de un proxy inverso o el proxy de desarrollo de Vite.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Disponible en `http://localhost:5173`. Vite redirige automáticamente `/api` y `/actuator` hacia `http://localhost:8080`.
+Disponible en `http://localhost:5173`. `apiClient` y `actuatorClient` utilizan `VITE_API_BASE_URL` y el proxy de Vite redirige `/api` y `/actuator` hacia ese mismo destino (por defecto `http://localhost:8080`).
 
 ---
 

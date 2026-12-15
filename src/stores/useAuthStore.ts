@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { authApi } from '../api/auth.api';
 import { extractErrorMessage, setUnauthorizedHandler } from '../api/client';
-import type { LoginRequest, UserDto } from '../types';
+import type { LoginRequest, RegisterRequest, UserDto } from '../types';
 import { useCustomerStore } from './useCustomerStore';
+import { useInvoiceStore } from './useInvoiceStore';
 import { useToastStore } from './useToastStore';
 import { useUserStore } from './useUserStore';
 
@@ -15,6 +16,7 @@ interface AuthState {
   isAdmin: boolean;
   isUser: boolean;
   login: (credentials: LoginRequest) => Promise<UserDto>;
+  register: (payload: RegisterRequest) => Promise<UserDto>;
   logout: () => Promise<void>;
   checkSession: () => Promise<UserDto | null>;
   clearError: () => void;
@@ -76,6 +78,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  register: async (payload: RegisterRequest) => {
+    try {
+      set({ loading: true, error: null });
+      const response = await authApi.register(payload);
+      set(getDerivedAuthState(response.user));
+      return response.user;
+    } catch (err) {
+      const msg = extractErrorMessage(err);
+      set({ error: msg });
+      throw new Error(msg);
+    } finally {
+      set({ loading: false });
+    }
+  },
+
   logout: async () => {
     try {
       set({ loading: true });
@@ -84,6 +101,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Even if logout fails, clear local state
     } finally {
       useCustomerStore.getState().reset();
+      useInvoiceStore.getState().reset();
       useUserStore.getState().reset();
       set({ ...getDerivedAuthState(null), error: null, loading: false, checkingSession: false });
     }
@@ -101,6 +119,7 @@ setUnauthorizedHandler(() => {
   if (!isAuthenticated) return;
 
   useCustomerStore.getState().reset();
+  useInvoiceStore.getState().reset();
   useUserStore.getState().reset();
   useAuthStore.setState({
     ...getDerivedAuthState(null),

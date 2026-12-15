@@ -46,10 +46,12 @@ src/
 │   ├── client.ts            # apiClient (/api), actuatorClient (/actuator) y extractErrorMessage()
 │   ├── auth.api.ts          # login, logout, getMe, checkHealth
 │   ├── customer.api.ts      # CRUD y getPage (/customers/page)
+│   ├── invoice.api.ts       # CRUD, getPage (/invoices/page) y getByCustomerId (/customers/:id/invoices)
 │   └── user.api.ts          # CRUD de usuarios (/users)
 ├── stores/
 │   ├── useAuthStore.ts      # Sesión, roles (isAuthenticated, isAdmin, isUser), login/logout
 │   ├── useCustomerStore.ts  # Estado paginado, búsqueda y CRUD de clientes
+│   ├── useInvoiceStore.ts   # Estado paginado, filtro por cliente, búsqueda y CRUD de facturas
 │   ├── useUserStore.ts      # Listado y CRUD de usuarios
 │   ├── useThemeStore.ts     # Tema light/dark persistido en localStorage
 │   └── useToastStore.ts     # Notificación toast global (toast activo, progress y temporizador)
@@ -57,11 +59,13 @@ src/
 │   ├── validation.ts        # validateWithZod() -> mapa plano de errores por campo
 │   ├── auth.schema.ts       # loginSchema
 │   ├── customer.schema.ts   # customerSchema, customerStep1Schema, customerStep2Schema
+│   ├── invoice.schema.ts    # invoiceSchema, invoiceItemSchema, INVOICE_STATUS_VALUES
 │   └── user.schema.ts       # DEFAULT_USER_ROLES, createUserSchema, updateUserSchema
 ├── types/
-│   └── index.ts             # UserDto, CustomerDto, PageResponse<T>, PageRequestParams, etc.
+│   └── index.ts             # UserDto, CustomerDto, InvoiceDto, InvoiceItemDto, PageResponse<T>, etc.
 ├── hooks/
-│   └── usePaginatedCustomers.ts
+│   ├── usePaginatedCustomers.ts
+│   └── usePaginatedInvoices.ts
 ├── components/
 │   ├── auth/                # LoginForm, QuickLoginCards
 │   ├── common/              # ModalShell (canónico), AlertBanner, ConfirmDialog, FormField, TextAreaField, PageHeader, Pagination, SearchInput, TableActionButtons, TableStateRow, ThemeToggle, ToastContainer
@@ -70,6 +74,7 @@ src/
 │   │   ├── table/           # DataTableShell, Table, TableToolbar, ContactCell
 │   │   └── pagination/      # PageSizeSelector, PaginationButton
 │   ├── customers/           # form/, modal/, table/ + index.ts
+│   ├── invoices/            # form/, modal/ (InvoiceModal, InvoiceDetailModal), table/, InvoiceStatusBadge, invoiceFormatters
 │   ├── users/               # form/, modal/, roles/, table/, AdminRestrictedState + index.ts
 │   ├── layout/              # Navbar, NavbarBrand, NavbarLinks, NavbarUserMenu
 │   ├── products/            # ProductModal (borrador no enlazado en App.tsx)
@@ -78,10 +83,11 @@ src/
 └── pages/
     ├── DashboardPage.tsx    # Ruta /
     ├── CustomersPage.tsx    # Ruta /customers
+    ├── InvoicingPage.tsx    # Ruta /invoices (soporta ?customerId=<id>)
     ├── UsersPage.tsx        # Ruta /users
     ├── LoginPage.tsx        # Ruta /login
     ├── NotFoundPage.tsx     # Ruta *
-    └── ...                  # Páginas placeholder/no montadas en App.tsx (EndpointsPage, ProductsPage, ProviderPage, PurchasePage, InvoicingPage, TestPage)
+    └── ...                  # Páginas placeholder/no montadas en App.tsx (EndpointsPage, ProductsPage, ProviderPage, PurchasePage, TestPage)
 ```
 
 ---
@@ -100,7 +106,7 @@ src/
 ### Arquitectura y Estado
 - **Capa API (`src/api/`)**: todas las peticiones pasan por `apiClient` (`baseURL: '/api'`, `withCredentials: true`) o `actuatorClient` (`baseURL: '/actuator'`). No guardar tokens JWT manualmente en `localStorage`; la sesión depende de cookies `HttpOnly`.
 - **Manejo de errores**: usar `extractErrorMessage(error)` de `src/api/client.ts` para normalizar mensajes de error de Axios/Spring Boot (incluyendo mapas `errors` de validación en backend).
-- **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/api/`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore` y `useUserStore`.
+- **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/api/`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore`, `useInvoiceStore` y `useUserStore`.
 - **Validación (`src/schemas/`)**: validar entradas de formularios con Zod mediante `validateWithZod(schema, data)` antes de enviar mutaciones al backend.
   - Al crear usuarios, el rol por defecto es `DEFAULT_USER_ROLES` (`['ROLE_USER']`).
 - **Componentes reutilizables**: para nuevos modales usar `src/components/common/ModalShell.tsx` (usado por `CustomerModal` y `UserModal`), no el borrador en `src/components/common/ui/ModalShell.tsx`.

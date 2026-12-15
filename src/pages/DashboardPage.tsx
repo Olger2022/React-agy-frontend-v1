@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Building2,
   CheckCircle2,
+  FileText,
   KeyRound,
   Lock,
   LogIn,
@@ -19,6 +20,7 @@ import { Card } from '../components/common/ui/Card';
 import { buttonVariants } from '../components/common/ui/buttonStyles';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCustomerStore } from '../stores/useCustomerStore';
+import { useInvoiceStore } from '../stores/useInvoiceStore';
 import { useUserStore } from '../stores/useUserStore';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es');
@@ -56,6 +58,9 @@ export const DashboardPage: React.FC = () => {
   const totalCustomers = useCustomerStore((state) => state.totalElements);
   const fetchTotalCustomers = useCustomerStore((state) => state.fetchTotalCustomers);
 
+  const totalInvoices = useInvoiceStore((state) => state.totalElements);
+  const fetchTotalInvoices = useInvoiceStore((state) => state.fetchTotalInvoices);
+
   const users = useUserStore((state) => state.users);
   const usersLoading = useUserStore((state) => state.loading);
   const fetchUsers = useUserStore((state) => state.fetchUsers);
@@ -63,11 +68,12 @@ export const DashboardPage: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       void fetchTotalCustomers();
+      void fetchTotalInvoices();
     }
     if (isAdmin) {
       void fetchUsers();
     }
-  }, [isAuthenticated, isAdmin, fetchTotalCustomers, fetchUsers]);
+  }, [isAuthenticated, isAdmin, fetchTotalCustomers, fetchTotalInvoices, fetchUsers]);
 
   if (checkingSession) {
     return (
@@ -176,8 +182,8 @@ export const DashboardPage: React.FC = () => {
             </h1>
             <p className="text-sm text-indigo-100/95 max-w-xl leading-relaxed">
               {isAdmin
-                ? 'Tienes acceso completo como Administrador para gestionar clientes, usuarios y permisos del sistema.'
-                : 'Has iniciado sesión como Usuario Estándar. Puedes consultar y buscar la información de clientes registrados.'}
+                ? 'Tienes acceso completo como Administrador para gestionar clientes, facturación, usuarios y permisos del sistema.'
+                : 'Has iniciado sesión como Usuario Estándar. Puedes consultar y buscar clientes y sus facturas registradas.'}
             </p>
           </div>
 
@@ -195,6 +201,17 @@ export const DashboardPage: React.FC = () => {
               <span>Ir a Clientes</span>
             </NavLink>
 
+            <NavLink
+              to="/invoices"
+              className={buttonVariants({
+                variant: 'emerald',
+                size: 'md',
+              })}
+            >
+              <FileText className="w-4 h-4" aria-hidden="true" />
+              <span>Facturación</span>
+            </NavLink>
+
             {isAdmin && (
               <NavLink
                 to="/users"
@@ -208,7 +225,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <NavLink
           to="/customers"
           className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
@@ -240,6 +257,37 @@ export const DashboardPage: React.FC = () => {
           </Card>
         </NavLink>
 
+        <NavLink
+          to="/invoices"
+          className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+        >
+          <Card className="p-6 flex items-start gap-4 h-full group-hover:border-emerald-300 dark:group-hover:border-emerald-700 group-hover:shadow-md transition-[border-color,box-shadow] duration-150">
+            <div
+              aria-hidden="true"
+              className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 ring-1 ring-inset ring-emerald-200/70 dark:ring-emerald-800/60 flex items-center justify-center shrink-0"
+            >
+              <FileText className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1 flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Facturación
+                </p>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0"
+                />
+              </div>
+              <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+                {NUMBER_FORMAT.format(totalInvoices)}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Facturas emitidas a clientes
+              </p>
+            </div>
+          </Card>
+        </NavLink>
+
         <Card className="p-6 flex items-start gap-4">
           <div
             aria-hidden="true"
@@ -263,7 +311,7 @@ export const DashboardPage: React.FC = () => {
               {isAdmin ? 'Administrador' : 'Usuario Estándar'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {isAdmin ? 'Control total de módulos' : 'Consulta de clientes'}
+              {isAdmin ? 'Control total de módulos' : 'Consulta de clientes y facturas'}
             </p>
           </div>
         </Card>
@@ -359,6 +407,32 @@ export const DashboardPage: React.FC = () => {
               <ArrowRight
                 aria-hidden="true"
                 className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors shrink-0"
+              />
+            </NavLink>
+
+            <NavLink
+              to="/invoices"
+              className="group flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  aria-hidden="true"
+                  className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+                >
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    Facturación
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {isAdmin ? 'Emitir y administrar facturas' : 'Ver facturas de clientes'}
+                  </p>
+                </div>
+              </div>
+              <ArrowRight
+                aria-hidden="true"
+                className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0"
               />
             </NavLink>
 

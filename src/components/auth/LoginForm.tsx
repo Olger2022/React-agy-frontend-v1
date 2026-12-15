@@ -1,17 +1,23 @@
-import React, { useRef, useState } from 'react';
+import React, { useImperativeHandle, useRef, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { loginSchema, type LoginFormValues } from '../../schemas/auth.schema';
 import { validateWithZod } from '../../schemas/validation';
 import { FormField } from '../common/FormField';
 import { Button } from '../common/ui/Button';
 
+export interface LoginFormHandle {
+  fillCredentials: (values: LoginFormValues) => void;
+}
+
 interface LoginFormProps {
+  ref?: React.Ref<LoginFormHandle>;
   onSubmit: (values: LoginFormValues) => Promise<void>;
   loading: boolean;
   resetOnSuccess?: boolean;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
+  ref,
   onSubmit,
   loading,
   resetOnSuccess = false,
@@ -23,6 +29,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    fillCredentials: (values: LoginFormValues) => {
+      setEmail(values.email);
+      setPassword(values.password);
+      setFieldErrors({});
+    },
+  }));
 
   const clearError = (field: 'email' | 'password') => {
     if (fieldErrors[field]) {

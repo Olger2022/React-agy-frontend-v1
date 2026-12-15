@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, UserCog, Users, type LucideIcon } from 'lucide-react';
+import { FileText, LayoutDashboard, UserCog, Users, type LucideIcon } from 'lucide-react';
 
 interface NavItem {
   to: string;
@@ -13,6 +13,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Panel Principal', icon: LayoutDashboard, end: true },
   { to: '/customers', label: 'Clientes', icon: Users },
+  { to: '/invoices', label: 'Facturación', icon: FileText },
   { to: '/users', label: 'Usuarios', icon: UserCog, adminOnly: true },
 ];
 

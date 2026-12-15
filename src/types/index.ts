@@ -15,6 +15,32 @@ export interface CustomerDto {
   description?: string | null;
 }
 
+export type InvoiceStatus = 'DRAFT' | 'PENDING' | 'PAID' | 'CANCELLED';
+
+export interface InvoiceItemDto {
+  id?: number | null;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal?: number | null;
+}
+
+export interface InvoiceDto {
+  id?: number | null;
+  customerId?: number | null;
+  customerName?: string | null;
+  invoiceNumber: string;
+  description?: string | null;
+  total?: number | null;
+  status?: InvoiceStatus;
+  issuedAt?: string | null;
+  items: InvoiceItemDto[];
+}
+
+export interface InvoicePageRequestParams extends PageRequestParams {
+  customerId?: number;
+}
+
 export interface PageResponse<T> {
   content: T[];
   totalElements: number;
@@ -35,6 +61,12 @@ export interface PageRequestParams {
 }
 
 export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  name: string;
   email: string;
   password: string;
 }

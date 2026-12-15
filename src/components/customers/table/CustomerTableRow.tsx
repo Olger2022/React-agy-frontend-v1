@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { Mail, Phone } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { FileText, Mail, Phone } from 'lucide-react';
 import type { CustomerDto } from '../../../types';
 import { ContactCell } from '../../common/table/ContactCell';
 import { TableCell, TableRow } from '../../common/table/Table';
@@ -71,16 +72,27 @@ export const CustomerTableRow: React.FC<CustomerTableRowProps> = memo(
             </span>
           )}
         </TableCell>
-        {isAdmin && (
-          <TableCell align="right">
-            <TableActionButtons
-              onEdit={() => onEdit(customer)}
-              onDelete={() => onDelete(customer)}
-              editTitle={`Editar cliente ${fullName}`}
-              deleteTitle={`Eliminar cliente ${fullName}`}
-            />
-          </TableCell>
-        )}
+        <TableCell align="right">
+          <div className="flex items-center justify-end gap-2">
+            <NavLink
+              to={`/invoices?customerId=${customer.id}`}
+              title={`Ver facturas de ${fullName}`}
+              aria-label={`Ver facturas de ${fullName}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/80 dark:border-emerald-800/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-95"
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Facturas</span>
+            </NavLink>
+            {isAdmin && (
+              <TableActionButtons
+                onEdit={() => onEdit(customer)}
+                onDelete={() => onDelete(customer)}
+                editTitle={`Editar cliente ${fullName}`}
+                deleteTitle={`Eliminar cliente ${fullName}`}
+              />
+            )}
+          </div>
+        </TableCell>
       </TableRow>
     );
   }

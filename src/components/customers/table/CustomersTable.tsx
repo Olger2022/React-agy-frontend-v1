@@ -49,7 +49,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const colSpan = isAdmin ? 6 : 5;
+  const colSpan = 6;
 
   const emptyState = !isAuthenticated
     ? {
@@ -115,7 +115,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
       }
     >
       <Table>
-        <CustomersTableHeader isAdmin={isAdmin} />
+        <CustomersTableHeader />
         <TableBody>
           {loading || customers.length === 0 ? (
             <TableStateRow

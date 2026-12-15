@@ -1,9 +1,20 @@
 import { apiClient, actuatorClient } from './client';
-import type { AuthResponse, BackendHealth, LoginRequest, UserDto } from '../types';
+import type {
+  AuthResponse,
+  BackendHealth,
+  LoginRequest,
+  RegisterRequest,
+  UserDto,
+} from '../types';
 
 export const authApi = {
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     const res = await apiClient.post<AuthResponse>('/auth/login', credentials);
+    return res.data;
+  },
+
+  register: async (payload: RegisterRequest): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>('/auth/register', payload);
     return res.data;
   },
 

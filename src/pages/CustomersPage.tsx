@@ -165,8 +165,9 @@ export const CustomersPage: React.FC = () => {
         </AlertBanner>
       ) : !isAdmin ? (
         <AlertBanner variant="info">
-          Conectado con rol <strong>Usuario Estándar</strong>: Permiso de solo lectura. La creación
-          y edición requieren permisos de <strong>Administrador</strong>.
+          Conectado con rol <strong>Usuario Estándar</strong>: Permiso de solo lectura. Puedes
+          consultar los clientes y acceder a sus facturas, pero la creación y edición requieren
+          permisos de <strong>Administrador</strong>.
         </AlertBanner>
       ) : null}
 

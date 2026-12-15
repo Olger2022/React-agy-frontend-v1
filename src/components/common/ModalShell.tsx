@@ -9,6 +9,7 @@ interface ModalShellProps {
   subtitle: string;
   icon: React.ReactNode;
   iconWrapperClassName?: string;
+  maxWidthClassName?: string;
   closeOnBackdrop?: boolean;
   children: React.ReactNode;
 }
@@ -20,6 +21,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   subtitle,
   icon,
   iconWrapperClassName = 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400',
+  maxWidthClassName = 'max-w-lg',
   closeOnBackdrop = true,
   children,
 }) => {
@@ -44,7 +46,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         ref={dialogRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200/90 dark:border-slate-800 ring-1 ring-black/5 dark:ring-white/10 shadow-2xl shadow-slate-950/25 overflow-hidden max-h-[90vh] flex flex-col focus:outline-none animate-scaleUp"
+        className={`bg-white dark:bg-slate-900 rounded-2xl ${maxWidthClassName} w-full border border-slate-200/90 dark:border-slate-800 ring-1 ring-black/5 dark:ring-white/10 shadow-2xl shadow-slate-950/25 overflow-hidden max-h-[90vh] flex flex-col focus:outline-none animate-scaleUp`}
       >
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-800/50 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

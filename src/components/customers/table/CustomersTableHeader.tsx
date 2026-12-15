@@ -5,11 +5,7 @@ import {
   TableHeaderRow,
 } from '../../common/table/Table';
 
-interface CustomersTableHeaderProps {
-  isAdmin: boolean;
-}
-
-export const CustomersTableHeader: React.FC<CustomersTableHeaderProps> = ({ isAdmin }) => {
+export const CustomersTableHeader: React.FC = () => {
   return (
     <TableHead>
       <TableHeaderRow>
@@ -18,7 +14,7 @@ export const CustomersTableHeader: React.FC<CustomersTableHeaderProps> = ({ isAd
         <TableHeaderCell>Contacto</TableHeaderCell>
         <TableHeaderCell>Teléfono</TableHeaderCell>
         <TableHeaderCell>Descripción</TableHeaderCell>
-        {isAdmin && <TableHeaderCell align="right">Acciones</TableHeaderCell>}
+        <TableHeaderCell align="right">Acciones</TableHeaderCell>
       </TableHeaderRow>
     </TableHead>
   );

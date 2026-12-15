@@ -77,6 +77,14 @@ npm run dev
 
 Disponible en `http://localhost:5173`. `apiClient` y `actuatorClient` utilizan `VITE_API_BASE_URL` y el proxy de Vite redirige `/api` y `/actuator` hacia ese mismo destino (por defecto `http://localhost:8080`).
 
+### Desplegar en Vercel
+
+En el proyecto de Vercel, configura `VITE_API_BASE_URL` con la URL pública HTTPS del backend Spring Boot, por ejemplo `https://api.example.com`, sin incluir `/api`.
+
+El archivo `vercel.json` incluye la rewrita necesaria para que React Router funcione al recargar rutas como `/customers`, `/invoices` o `/login`.
+
+El backend debe permitir el dominio de Vercel mediante CORS y, si usa cookies `HttpOnly`, la configuración de cookies debe permitir el acceso entre el frontend y la API (por ejemplo, `SameSite=None; Secure` con el dominio apropiado).
+
 ---
 
 ## Credenciales de Prueba

@@ -1,14 +1,16 @@
 # React-agy-frontend-v1 (`4-react-app` — GestiónPro)
 
-Aplicación frontend SPA empresarial desarrollada con **React 19**, **TypeScript**, **Vite 8**, **Tailwind CSS v4**, **Zustand 5** y **Zod 4**, conectada a la API REST en Spring Boot mediante autenticación con cookies `HttpOnly` (`withCredentials: true`), control de acceso por roles (`ROLE_ADMIN`, `ROLE_USER`), paginación y tema claro/oscuro.
-
 > **Backend asociado:** [Spring-agy-backend-v1](https://github.com/Olger2022/Spring-agy-backend-v1) (`3-spring-api` — Spring Boot 4.1 + PostgreSQL en Supabase)
+
+## Descripción y Resumen
+
+Aplicación frontend SPA empresarial (**GestiónPro**) desarrollada con **React 19**, **TypeScript**, **Vite 8**, **Tailwind CSS v4**, **Zustand 5** y **Zod 4**. Se conecta a la API REST en Spring Boot mediante autenticación con cookies `HttpOnly` (`withCredentials: true`), ofreciendo control de acceso por roles (`ROLE_ADMIN`, `ROLE_USER`), administración de **Clientes**, **Facturación** con líneas de detalle y **Usuarios**, paginación, tema claro/oscuro y despliegue listo para **Vercel** y **Docker**.
 
 ---
 
 ## Características Principales
 
-- **Panel Principal (`/`)**: resumen de estado del sistema, verificación en vivo del backend (`/actuator/health`) y accesos directos a los módulos según el rol del usuario.
+- **Panel Principal (`/`)**: resumen de estado del sistema, indicador en vivo de salud del backend (`BackendStatusBadge` sobre `/actuator/health` con reverificación manual) y accesos directos a los módulos según el rol del usuario.
 - **Autenticación y Registro (`/login`)**:
   - Inicio de sesión (`/api/auth/login`), registro público de cuentas (`/api/auth/register` con `ROLE_USER`), cierre de sesión y validación de sesión activa (`/api/auth/me`) mediante cookies `HttpOnly`.
   - Tarjetas de acceso rápido y cuentas de prueba integradas.
@@ -21,7 +23,7 @@ Aplicación frontend SPA empresarial desarrollada con **React 19**, **TypeScript
 - **Gestión de Usuarios (`/users`, exclusivo `ROLE_ADMIN`)**:
   - Listado, creación (con `ROLE_USER` por defecto), edición de datos/roles (`ROLE_ADMIN`, `ROLE_USER`) y eliminación con diálogo de confirmación.
 - **Rendimiento, Accesibilidad y UX**:
-  - Carga diferida de rutas con `React.lazy` + `Suspense` y recuperación ante fallos con `ErrorBoundary`.
+  - Carga diferida de rutas con `React.lazy` + `Suspense`, títulos de pestaña dinámicos por ruta, cancelación de peticiones con `AbortController` y recuperación ante fallos con `ErrorBoundary`.
   - Accesibilidad en modales (`useDialogAccessibility`), enlace de salto al contenido principal, tema claro/oscuro persistido en `localStorage` y notificaciones toast globales con temporizador.
 
 ---
@@ -60,7 +62,7 @@ cd ../3-spring-api
 ./mvnw spring-boot:run
 ```
 
-### 2. Configurar Variables de Entorno y Iniciar el Frontend (`React-agy-frontend-v1`)
+### 2. Configurar Variables de Entorno e Iniciar el Frontend (`React-agy-frontend-v1`)
 
 Copia `.env.example` a `.env` (o edita `.env`) y define la URL base del backend:
 

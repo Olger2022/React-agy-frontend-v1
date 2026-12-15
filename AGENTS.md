@@ -49,14 +49,14 @@ Para probar flujos completos de autenticación y datos reales, el backend Spring
 
 ```text
 src/
-├── App.tsx                  # Enrutador principal con React.lazy + Suspense, ErrorBoundary, AppLayout y checkSession() inicial
+├── App.tsx                  # Enrutador principal con React.lazy + Suspense, ROUTE_TITLES dinámicos, ErrorBoundary, AppLayout y checkSession() inicial
 ├── main.tsx                 # Punto de entrada React 19
 ├── index.css                # Tailwind v4 (@variant dark) y animaciones globales
 ├── api/
 │   ├── client.ts            # apiClient (/api), actuatorClient (/actuator) y extractErrorMessage()
-│   ├── auth.api.ts          # login, register, logout, getMe, checkHealth
-│   ├── customer.api.ts      # CRUD y getPage (/customers/page)
-│   ├── invoice.api.ts       # CRUD, getPage (/invoices/page) y getByCustomerId (/customers/:id/invoices)
+│   ├── auth.api.ts          # login, register, logout, getMe, checkHealth (con soporte AbortSignal)
+│   ├── customer.api.ts      # CRUD (con soporte AbortSignal) y getPage (/customers/page)
+│   ├── invoice.api.ts       # CRUD, getPage (/invoices/page), getByInvoiceNumber y getByCustomerId (/customers/:id/invoices)
 │   └── user.api.ts          # CRUD de usuarios (/users)
 ├── stores/
 │   ├── useAuthStore.ts      # Sesión, roles (isAuthenticated, isAdmin, isUser), login/register/logout
@@ -79,13 +79,13 @@ src/
 │   └── usePaginatedInvoices.ts
 ├── components/
 │   ├── auth/                # LoginForm, RegisterForm, QuickLoginCards, TestAccountsCard
-│   ├── common/              # ModalShell (canónico), ErrorBoundary, AlertBanner, ConfirmDialog, FormField, TextAreaField, PageHeader, Pagination, SearchInput, TableActionButtons, TableStateRow, ThemeToggle, ToastContainer
+│   ├── common/              # ModalShell (canónico), BackendStatusBadge, ErrorBoundary, AlertBanner, ConfirmDialog, FormField, TextAreaField, PageHeader, Pagination, SearchInput, TableActionButtons, TableStateRow, ThemeToggle, ToastContainer
 │   │   ├── ui/              # Button, buttonStyles, Badge, Card, TextInput, TextArea (y borradores ModalShell, RoleSelect)
 │   │   ├── form/            # FieldWrapper, FormActions
 │   │   ├── table/           # DataTableShell, Table, TableToolbar, ContactCell
 │   │   └── pagination/      # PageSizeSelector, PaginationButton
 │   ├── customers/           # form/, modal/, table/ + index.ts
-│   ├── invoices/            # form/, modal/ (InvoiceModal, InvoiceDetailModal), table/, InvoiceStatusBadge, invoiceFormatters
+│   ├── invoices/            # form/, modal/ (InvoiceModal, InvoiceDetailModal), table/, InvoiceStatusBadge, invoiceFormatters + index.ts
 │   ├── users/               # form/, modal/, roles/, table/, AdminRestrictedState + index.ts
 │   ├── layout/              # Navbar, NavbarBrand, NavbarLinks, NavbarUserMenu
 │   ├── products/            # ProductModal (borrador no enlazado en App.tsx)

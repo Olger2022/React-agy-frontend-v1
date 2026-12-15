@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, UserCheck, UserPlus } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
+import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';
 import { Badge } from '../components/common/ui/Badge';
@@ -29,10 +30,12 @@ export const UsersPage: React.FC = () => {
   const checkingSession = useAuthStore((state) => state.checkingSession);
   const currentUser = useAuthStore((state) => state.user);
   const checkSession = useAuthStore((state) => state.checkSession);
+  const logout = useAuthStore((state) => state.logout);
   const showToast = useToastStore((state) => state.showToast);
 
   const users = useUserStore((state) => state.users);
   const loading = useUserStore((state) => state.loading);
+  const error = useUserStore((state) => state.error);
   const fetchUsersFromStore = useUserStore((state) => state.fetchUsers);
   const createUser = useUserStore((state) => state.createUser);
   const updateUser = useUserStore((state) => state.updateUser);
@@ -49,6 +52,7 @@ export const UsersPage: React.FC = () => {
 
   const selectedUserId = selectedUser?.id;
   const currentUserId = currentUser?.id;
+  const currentUserEmail = currentUser?.email;
 
   const handleSearchChange = useCallback(
     (value: string) => {
@@ -87,13 +91,25 @@ export const UsersPage: React.FC = () => {
       if (selectedUserId) {
         const updated = await updateUser(selectedUserId, data);
         if (currentUserId === updated.id) {
-          await checkSession();
+          const emailChanged =
+            (currentUserEmail ?? '').trim().toLowerCase() !== updated.email.trim().toLowerCase();
+          if (emailChanged) {
+            await logout();
+            showToast(
+              'Actualizaste tu correo electrónico. Inicia sesión nuevamente con tu nuevo correo.',
+              'warning',
+              'Vuelve a Iniciar Sesión',
+              6000
+            );
+          } else {
+            await checkSession({ silent: true });
+          }
         }
       } else {
         await createUser(data);
       }
     },
-    [selectedUserId, updateUser, currentUserId, checkSession, createUser]
+    [selectedUserId, updateUser, currentUserId, currentUserEmail, logout, showToast, checkSession, createUser]
   );
 
   const handleRequestDelete = useCallback(
@@ -122,6 +138,8 @@ export const UsersPage: React.FC = () => {
       setConfirmOpen(false);
       setUserToDelete(null);
     } catch (err) {
+      setConfirmOpen(false);
+      setUserToDelete(null);
       showToast(extractErrorMessage(err), 'error', 'Error al eliminar usuario');
     } finally {
       setDeleting(false);
@@ -207,6 +225,17 @@ export const UsersPage: React.FC = () => {
           </>
         }
       />
+
+      {error && (
+        <AlertBanner variant="error" title="No se pudieron cargar los usuarios">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <Button type="button" variant="secondary" size="xs" onClick={fetchUsers}>
+              Reintentar
+            </Button>
+          </div>
+        </AlertBanner>
+      )}
 
       <div onMouseEnter={preloadUserModal}>
         <UsersTable

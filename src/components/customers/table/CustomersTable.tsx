@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Lock, LogIn, SearchX, Users } from 'lucide-react';
 import type { CustomerDto } from '../../../types';
 import { Pagination } from '../../common/Pagination';
@@ -49,6 +49,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const location = useLocation();
   const colSpan = 6;
 
   const emptyState = !isAuthenticated
@@ -59,6 +60,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
         action: (
           <NavLink
             to="/login"
+            state={{ from: `${location.pathname}${location.search}` }}
             className={buttonVariants({ variant: 'primary', size: 'sm' })}
           >
             <LogIn className="w-3.5 h-3.5" aria-hidden="true" />

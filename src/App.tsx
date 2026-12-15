@@ -27,6 +27,14 @@ const NotFoundPage = lazy(() =>
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Panel Principal | GestiónPro',
+  '/customers': 'Clientes | GestiónPro',
+  '/invoices': 'Facturación | GestiónPro',
+  '/users': 'Usuarios | GestiónPro',
+  '/login': 'Iniciar Sesión | GestiónPro',
+};
+
 function RouteFallback() {
   return (
     <div
@@ -45,6 +53,10 @@ function AppLayout() {
   const location = useLocation();
   const isLoginRoute = location.pathname === '/login';
 
+  useEffect(() => {
+    document.title = ROUTE_TITLES[location.pathname] ?? 'Página no encontrada | GestiónPro';
+  }, [location.pathname]);
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-200">
       <a
@@ -56,7 +68,7 @@ function AppLayout() {
       {!isLoginRoute && <Navbar />}
       <ToastContainer />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <ErrorBoundary>
+        <ErrorBoundary key={location.pathname}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<DashboardPage />} />

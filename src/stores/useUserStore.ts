@@ -8,6 +8,7 @@ import { useToastStore } from './useToastStore';
 interface UserState {
   users: UserDto[];
   loading: boolean;
+  error: string | null;
   requestId: number;
   fetchUsers: () => Promise<void>;
   createUser: (data: UserDto) => Promise<UserDto>;
@@ -21,6 +22,7 @@ let usersAbortController: AbortController | null = null;
 export const useUserStore = create<UserState>((set, get) => ({
   users: [],
   loading: false,
+  error: null,
   requestId: 0,
 
   fetchUsers: async () => {
@@ -29,16 +31,18 @@ export const useUserStore = create<UserState>((set, get) => ({
     usersAbortController = controller;
 
     const currentRequestId = get().requestId + 1;
-    set({ requestId: currentRequestId, loading: true });
+    set({ requestId: currentRequestId, loading: true, error: null });
     try {
       const data = await userApi.getAll({ signal: controller.signal });
       if (get().requestId !== currentRequestId) return;
-      set({ users: data });
+      set({ users: data, error: null });
     } catch (err) {
       if (axios.isCancel(err) || get().requestId !== currentRequestId) return;
+      const msg = extractErrorMessage(err);
+      set({ error: msg });
       useToastStore
         .getState()
-        .showToast(extractErrorMessage(err), 'error', 'Error al cargar usuarios');
+        .showToast(msg, 'error', 'Error al cargar usuarios');
     } finally {
       if (usersAbortController === controller) {
         usersAbortController = null;
@@ -98,6 +102,6 @@ export const useUserStore = create<UserState>((set, get) => ({
   reset: () => {
     usersAbortController?.abort();
     usersAbortController = null;
-    set((state) => ({ users: [], loading: false, requestId: state.requestId + 1 }));
+    set((state) => ({ users: [], loading: false, error: null, requestId: state.requestId + 1 }));
   },
 }));

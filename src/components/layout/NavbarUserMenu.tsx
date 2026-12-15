@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { LogIn, LogOut, ShieldCheck, User } from 'lucide-react';
 import type { UserDto } from '../../types';
 import { Badge } from '../common/ui/Badge';
@@ -18,6 +18,7 @@ export const NavbarUserMenu: React.FC<NavbarUserMenuProps> = ({
   user,
   onLogout,
 }) => {
+  const location = useLocation();
   if (isAuthenticated && user) {
     return (
       <div className="flex items-center gap-2.5">
@@ -81,6 +82,7 @@ export const NavbarUserMenu: React.FC<NavbarUserMenuProps> = ({
   return (
     <NavLink
       to="/login"
+      state={{ from: `${location.pathname}${location.search}` }}
       className={buttonVariants({ variant: 'primary', size: 'sm', className: 'px-4' })}
     >
       <LogIn className="w-3.5 h-3.5" aria-hidden="true" />

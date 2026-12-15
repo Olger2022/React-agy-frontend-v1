@@ -15,6 +15,7 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
+import { BackendStatusBadge } from '../components/common/BackendStatusBadge';
 import { Badge } from '../components/common/ui/Badge';
 import { Card } from '../components/common/ui/Card';
 import { buttonVariants } from '../components/common/ui/buttonStyles';
@@ -111,16 +112,19 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="space-y-3 max-w-xl mx-auto">
-              <Badge variant="indigo" className="rounded-full px-3 py-1 text-[11px] gap-1.5">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                <span>Plataforma de Gestión Empresarial</span>
-              </Badge>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Badge variant="indigo" className="rounded-full px-3 py-1 text-[11px] gap-1.5">
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  <span>Plataforma de Gestión Empresarial</span>
+                </Badge>
+                <BackendStatusBadge variant="pill" />
+              </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
                 Bienvenido a <span translate="no">GestiónPro</span>
               </h1>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                Centraliza la administración de tu cartera de clientes, cuentas de acceso y roles
-                de usuario desde una interfaz ágil y segura.
+                Centraliza la administración de tu cartera de clientes, facturación, cuentas de
+                acceso y roles de usuario desde una interfaz ágil y segura.
               </p>
             </div>
 
@@ -494,6 +498,9 @@ export const DashboardPage: React.FC = () => {
               <Badge variant={isAdmin ? 'amber' : 'indigo'} className="rounded-full">
                 {isAdmin ? 'Lectura y Escritura' : 'Solo Lectura'}
               </Badge>
+            </div>
+            <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
+              <BackendStatusBadge variant="row" />
             </div>
           </div>
         </Card>

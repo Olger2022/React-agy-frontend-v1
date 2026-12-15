@@ -39,6 +39,13 @@ export const invoiceApi = {
     return res.data;
   },
 
+  getByInvoiceNumber: async (invoiceNumber: string): Promise<InvoiceDto> => {
+    const res = await apiClient.get<InvoiceDto>(
+      `/invoices/number/${encodeURIComponent(invoiceNumber)}`
+    );
+    return res.data;
+  },
+
   create: async (invoice: Omit<InvoiceDto, 'id'>): Promise<InvoiceDto> => {
     const res = await apiClient.post<InvoiceDto>('/invoices', invoice);
     return res.data;

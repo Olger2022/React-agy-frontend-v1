@@ -41,8 +41,10 @@ export function usePaginatedInvoices({
   const storeDebouncedSearch = useInvoiceStore((state) => state.debouncedSearch);
   const storeCustomerId = useInvoiceStore((state) => state.customerId);
   const loading = useInvoiceStore((state) => state.loading);
+  const error = useInvoiceStore((state) => state.error);
 
   const fetchInvoices = useInvoiceStore((state) => state.fetchInvoices);
+  const fetchTotalInvoices = useInvoiceStore((state) => state.fetchTotalInvoices);
   const setStorePage = useInvoiceStore((state) => state.setPage);
   const setStorePageSize = useInvoiceStore((state) => state.setPageSize);
   const setStoreSearchTerm = useInvoiceStore((state) => state.setSearchTerm);
@@ -147,6 +149,14 @@ export function usePaginatedInvoices({
     ]
   );
 
+  // Auto-clamp out-of-bounds page (e.g. ?page=99 or shrinking dataset)
+  useEffect(() => {
+    if (!isAuthenticated || loading) return;
+    if (pageData.totalPages > 0 && activePage >= pageData.totalPages) {
+      handlePageChange(pageData.totalPages - 1, { replace: true });
+    }
+  }, [isAuthenticated, loading, pageData.totalPages, activePage, handlePageChange]);
+
   const handlePageSizeChange = useCallback(
     (nextSize: number) => {
       if (syncUrl) {
@@ -192,6 +202,17 @@ export function usePaginatedInvoices({
     [syncUrl, activePageSize, activeDebouncedSearch, setSearchParams, setStoreCustomerId]
   );
 
+  const clearFilters = useCallback(() => {
+    if (syncUrl) {
+      setUrlSearchInput('');
+      setPrevUrlQuery('');
+      const next = buildInvoiceSearchParams(0, activePageSize, '', null);
+      setSearchParams(next, { replace: true });
+    } else {
+      hydrateFilters({ page: 0, search: '', customerId: null });
+    }
+  }, [syncUrl, activePageSize, setSearchParams, hydrateFilters]);
+
   const deleteInvoice = useCallback(
     async (invoice: InvoiceDto) => {
       const outcome = await storeDeleteInvoice(invoice);
@@ -205,7 +226,10 @@ export function usePaginatedInvoices({
   const refresh = useCallback(() => {
     if (!isAuthenticated) return;
     void fetchInvoices();
-  }, [isAuthenticated, fetchInvoices]);
+    if (activeDebouncedSearch || activeCustomerId !== null) {
+      void fetchTotalInvoices();
+    }
+  }, [isAuthenticated, fetchInvoices, activeDebouncedSearch, activeCustomerId, fetchTotalInvoices]);
 
   return {
     invoices: isAuthenticated ? pageData.content : [],
@@ -217,7 +241,9 @@ export function usePaginatedInvoices({
     debouncedSearch: activeDebouncedSearch,
     customerId: activeCustomerId,
     loading: isAuthenticated ? loading : false,
+    error: isAuthenticated ? error : null,
     refresh,
+    clearFilters,
     handlePageChange,
     handlePageSizeChange,
     handleSearchChange,

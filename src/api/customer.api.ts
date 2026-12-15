@@ -2,8 +2,10 @@ import { apiClient } from './client';
 import type { CustomerDto, PageResponse, PageRequestParams } from '../types';
 
 export const customerApi = {
-  getAll: async (): Promise<CustomerDto[]> => {
-    const res = await apiClient.get<CustomerDto[]>('/customers');
+  getAll: async (options?: { signal?: AbortSignal }): Promise<CustomerDto[]> => {
+    const res = await apiClient.get<CustomerDto[]>('/customers', {
+      signal: options?.signal,
+    });
     return res.data;
   },
 

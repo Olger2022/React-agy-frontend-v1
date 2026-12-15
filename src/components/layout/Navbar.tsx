@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useToastStore } from '../../stores/useToastStore';
@@ -8,12 +9,25 @@ import { DesktopNavbarLinks, MobileNavbarLinks } from './NavbarLinks';
 import { NavbarUserMenu } from './NavbarUserMenu';
 
 export const Navbar: React.FC = () => {
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isAdmin = useAuthStore((state) => state.isAdmin);
   const logout = useAuthStore((state) => state.logout);
   const showToast = useToastStore((state) => state.showToast);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [prevPath, setPrevPath] = useState(location.pathname);
+
+  if (prevPath !== location.pathname) {
+    setPrevPath(location.pathname);
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  }
+
+  if (!isAuthenticated && mobileMenuOpen) {
+    setMobileMenuOpen(false);
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) return;

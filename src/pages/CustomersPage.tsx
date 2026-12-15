@@ -37,6 +37,7 @@ export const CustomersPage: React.FC = () => {
     searchTerm,
     debouncedSearch,
     loading,
+    error,
     refresh,
     handlePageChange,
     handlePageSizeChange,
@@ -106,6 +107,8 @@ export const CustomersPage: React.FC = () => {
       setConfirmOpen(false);
       setCustomerToDelete(null);
     } catch (err) {
+      setConfirmOpen(false);
+      setCustomerToDelete(null);
       showToast(extractErrorMessage(err), 'error', 'Error al eliminar cliente');
     } finally {
       setDeleting(false);
@@ -162,6 +165,15 @@ export const CustomersPage: React.FC = () => {
       {checkingSession ? null : !isAuthenticated ? (
         <AlertBanner variant="warning" title="Sesión Requerida">
           Inicia sesión desde el botón superior para consultar y gestionar los clientes registrados.
+        </AlertBanner>
+      ) : error ? (
+        <AlertBanner variant="error" title="No se pudieron cargar los clientes">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <Button type="button" variant="secondary" size="xs" onClick={refresh}>
+              Reintentar
+            </Button>
+          </div>
         </AlertBanner>
       ) : !isAdmin ? (
         <AlertBanner variant="info">

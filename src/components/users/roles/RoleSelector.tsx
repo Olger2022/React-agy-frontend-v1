@@ -14,12 +14,12 @@ type RoleOptionKey = 'USER' | 'ADMIN';
 const ROLE_OPTIONS: Record<RoleOptionKey, { label: string; description: string; roles: string[] }> = {
   USER: {
     label: 'Usuario Estándar',
-    description: 'Permite consultar la lista de clientes en modo solo lectura.',
+    description: 'Permite consultar la lista de clientes y sus facturas en modo solo lectura.',
     roles: ['ROLE_USER'],
   },
   ADMIN: {
     label: 'Administrador',
-    description: 'Acceso completo para gestionar clientes, usuarios y permisos.',
+    description: 'Acceso completo para gestionar clientes, facturación, usuarios y permisos.',
     roles: ['ROLE_ADMIN', 'ROLE_USER'],
   },
 };
@@ -76,7 +76,7 @@ export const RoleSelector: React.FC<RoleSelectorProps> = ({
               : 'border-slate-200 dark:border-slate-700/90 hover:border-slate-300 dark:hover:border-slate-600 focus:border-amber-500 focus:ring-amber-500/20'
           }`}
         >
-          <option value="USER">Usuario Estándar — Solo lectura de clientes</option>
+          <option value="USER">Usuario Estándar — Solo lectura de clientes y facturas</option>
           <option value="ADMIN">Administrador — Acceso total al sistema</option>
         </select>
 

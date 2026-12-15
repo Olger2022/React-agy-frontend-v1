@@ -28,11 +28,16 @@ export const authApi = {
     return res.data;
   },
 
-  checkHealth: async (): Promise<BackendHealth> => {
+  checkHealth: async (options?: { signal?: AbortSignal }): Promise<BackendHealth> => {
     try {
-      const res = await actuatorClient.get<BackendHealth>('/health');
+      const res = await actuatorClient.get<BackendHealth>('/health', {
+        signal: options?.signal,
+      });
       return res.data;
-    } catch {
+    } catch (err) {
+      if (options?.signal?.aborted) {
+        throw err;
+      }
       return { status: 'DOWN' };
     }
   },

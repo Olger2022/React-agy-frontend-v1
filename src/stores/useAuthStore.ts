@@ -18,8 +18,25 @@ interface AuthState {
   login: (credentials: LoginRequest) => Promise<UserDto>;
   register: (payload: RegisterRequest) => Promise<UserDto>;
   logout: () => Promise<void>;
-  checkSession: () => Promise<UserDto | null>;
+  checkSession: (options?: { silent?: boolean }) => Promise<UserDto | null>;
   clearError: () => void;
+}
+
+const AUTH_SYNC_STORAGE_KEY = 'gestionpro_auth_sync';
+
+function broadcastAuthSync(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(AUTH_SYNC_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage quota/privacy restrictions
+  }
+}
+
+function resetDomainStores(): void {
+  useCustomerStore.getState().reset();
+  useInvoiceStore.getState().reset();
+  useUserStore.getState().reset();
 }
 
 function getDerivedAuthState(user: UserDto | null) {
@@ -40,23 +57,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   checkingSession: true,
   error: null,
 
-  checkSession: async () => {
+  checkSession: async (options?: { silent?: boolean }) => {
     if (checkSessionInFlight) {
       return checkSessionInFlight;
     }
 
+    const silent = options?.silent ?? false;
+
     checkSessionInFlight = (async () => {
       try {
-        set({ checkingSession: true });
+        if (!silent) {
+          set({ checkingSession: true });
+        }
         const currentUser = await authApi.getMe();
-        set({ ...getDerivedAuthState(currentUser), error: null });
+        const prevIsAdmin = get().isAdmin;
+        const nextDerived = getDerivedAuthState(currentUser);
+        if (prevIsAdmin && !nextDerived.isAdmin) {
+          useUserStore.getState().reset();
+        }
+        set({ ...nextDerived, error: null });
         return currentUser;
       } catch {
+        if (get().isAuthenticated) {
+          resetDomainStores();
+        }
         set(getDerivedAuthState(null));
         return null;
       } finally {
         checkSessionInFlight = null;
-        set({ checkingSession: false });
+        if (!silent || get().checkingSession) {
+          set({ checkingSession: false });
+        }
       }
     })();
 
@@ -67,7 +98,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true, error: null });
       const response = await authApi.login(credentials);
-      set(getDerivedAuthState(response.user));
+      resetDomainStores();
+      set({ ...getDerivedAuthState(response.user), checkingSession: false });
+      broadcastAuthSync();
       return response.user;
     } catch (err) {
       const msg = extractErrorMessage(err);
@@ -82,7 +115,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true, error: null });
       const response = await authApi.register(payload);
-      set(getDerivedAuthState(response.user));
+      resetDomainStores();
+      set({ ...getDerivedAuthState(response.user), checkingSession: false });
+      broadcastAuthSync();
       return response.user;
     } catch (err) {
       const msg = extractErrorMessage(err);
@@ -100,10 +135,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // Even if logout fails, clear local state
     } finally {
-      useCustomerStore.getState().reset();
-      useInvoiceStore.getState().reset();
-      useUserStore.getState().reset();
+      resetDomainStores();
       set({ ...getDerivedAuthState(null), error: null, loading: false, checkingSession: false });
+      broadcastAuthSync();
     }
   },
 
@@ -118,15 +152,14 @@ setUnauthorizedHandler(() => {
   const { isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated) return;
 
-  useCustomerStore.getState().reset();
-  useInvoiceStore.getState().reset();
-  useUserStore.getState().reset();
+  resetDomainStores();
   useAuthStore.setState({
     ...getDerivedAuthState(null),
     error: null,
     loading: false,
     checkingSession: false,
   });
+  broadcastAuthSync();
   useToastStore
     .getState()
     .showToast(
@@ -136,3 +169,10 @@ setUnauthorizedHandler(() => {
       6000
     );
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key !== AUTH_SYNC_STORAGE_KEY) return;
+    void useAuthStore.getState().checkSession({ silent: true });
+  });
+}

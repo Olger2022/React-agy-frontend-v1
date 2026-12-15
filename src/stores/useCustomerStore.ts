@@ -3,11 +3,13 @@ import { create } from 'zustand';
 import { customerApi } from '../api/customer.api';
 import { extractErrorMessage } from '../api/client';
 import type { CustomerDto, PageResponse } from '../types';
+import { useInvoiceStore } from './useInvoiceStore';
 import { useToastStore } from './useToastStore';
 
 interface CustomerState {
   totalElements: number;
-
+  allCustomers: CustomerDto[];
+  allCustomersLoaded: boolean;
   pageData: PageResponse<CustomerDto>;
   page: number;
   pageSize: number;
@@ -15,9 +17,11 @@ interface CustomerState {
   searchTerm: string;
   debouncedSearch: string;
   loading: boolean;
+  error: string | null;
   requestId: number;
   fetchCustomers: () => Promise<void>;
   fetchTotalCustomers: () => Promise<void>;
+  fetchAllCustomers: (options?: { force?: boolean }) => Promise<void>;
   setPage: (page: number) => void;
   setPageSize: (size: number) => void;
   setSearchTerm: (term: string) => void;
@@ -42,16 +46,21 @@ const createEmptyPage = (size: number): PageResponse<CustomerDto> => ({
 });
 
 let customersAbortController: AbortController | null = null;
+let totalCustomersAbortController: AbortController | null = null;
+let allCustomersAbortController: AbortController | null = null;
 
 export const useCustomerStore = create<CustomerState>((set, get) => ({
   pageData: createEmptyPage(10),
   totalElements: 0,
+  allCustomers: [],
+  allCustomersLoaded: false,
   page: 0,
   pageSize: 10,
   sort: 'id,asc',
   searchTerm: '',
   debouncedSearch: '',
   loading: false,
+  error: null,
   requestId: 0,
 
   fetchCustomers: async () => {
@@ -61,7 +70,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
     const { page, pageSize, sort, debouncedSearch } = get();
     const currentRequestId = get().requestId + 1;
-    set({ requestId: currentRequestId, loading: true });
+    set({ requestId: currentRequestId, loading: true, error: null });
 
     try {
       const data = await customerApi.getPage(
@@ -74,12 +83,18 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         { signal: controller.signal }
       );
       if (get().requestId !== currentRequestId) return;
-      set({ pageData: data, totalElements: data.totalElements });
+      set((state) => ({
+        pageData: data,
+        totalElements: !debouncedSearch ? data.totalElements : state.totalElements,
+        error: null,
+      }));
     } catch (err) {
       if (axios.isCancel(err) || get().requestId !== currentRequestId) return;
+      const msg = extractErrorMessage(err);
+      set({ error: msg });
       useToastStore
         .getState()
-        .showToast(extractErrorMessage(err), 'error', 'Error al cargar clientes');
+        .showToast(msg, 'error', 'Error al cargar clientes');
     } finally {
       if (customersAbortController === controller) {
         customersAbortController = null;
@@ -91,11 +106,46 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   },
 
   fetchTotalCustomers: async () => {
+    totalCustomersAbortController?.abort();
+    const controller = new AbortController();
+    totalCustomersAbortController = controller;
+
     try {
-      const data = await customerApi.getPage({ page: 0, size: 1 });
+      const data = await customerApi.getPage({ page: 0, size: 1 }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       set({ totalElements: data.totalElements });
     } catch {
-      // Non-critical summary count; keep previous value if offline
+      // Non-critical summary count; keep previous value if offline or aborted
+    } finally {
+      if (totalCustomersAbortController === controller) {
+        totalCustomersAbortController = null;
+      }
+    }
+  },
+
+  fetchAllCustomers: async (options?: { force?: boolean }) => {
+    if (!options?.force && get().allCustomersLoaded) {
+      return;
+    }
+
+    allCustomersAbortController?.abort();
+    const controller = new AbortController();
+    allCustomersAbortController = controller;
+
+    try {
+      const list = await customerApi.getAll({ signal: controller.signal });
+      if (controller.signal.aborted) return;
+      set({
+        allCustomers: list,
+        allCustomersLoaded: true,
+        totalElements: list.length,
+      });
+    } catch {
+      // Non-blocking selector list; keep previous list if offline or aborted
+    } finally {
+      if (allCustomersAbortController === controller) {
+        allCustomersAbortController = null;
+      }
     }
   },
 
@@ -113,14 +163,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   },
 
   setSearchTerm: (term: string) => {
-    if (get().searchTerm !== term || get().page !== 0) {
-      set({ searchTerm: term, page: 0 });
+    if (get().searchTerm !== term) {
+      set({ searchTerm: term });
     }
   },
 
   setDebouncedSearch: (term: string) => {
-    if (get().debouncedSearch !== term) {
-      set({ debouncedSearch: term });
+    if (get().debouncedSearch !== term || get().page !== 0) {
+      set({ debouncedSearch: term, page: 0 });
     }
   },
 
@@ -150,7 +200,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   createCustomer: async (data: Omit<CustomerDto, 'id'>) => {
     const created = await customerApi.create(data);
-    await get().fetchCustomers();
+    if (get().allCustomersLoaded) {
+      set((state) => ({ allCustomers: [...state.allCustomers, created] }));
+    }
+    const { debouncedSearch } = get();
+    await Promise.all([
+      get().fetchCustomers(),
+      ...(debouncedSearch ? [get().fetchTotalCustomers()] : []),
+    ]);
     useToastStore
       .getState()
       .showToast(
@@ -164,6 +221,15 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   updateCustomer: async (id: number, data: CustomerDto) => {
     const updated = await customerApi.update(id, data);
+    if (get().allCustomersLoaded) {
+      set((state) => ({
+        allCustomers: state.allCustomers.map((c) => (c.id === updated.id ? updated : c)),
+      }));
+    }
+    if (updated.id != null) {
+      const fullName = `${updated.name} ${updated.lastname}`.trim();
+      useInvoiceStore.getState().syncCustomerName(updated.id, fullName);
+    }
     await get().fetchCustomers();
     useToastStore
       .getState()
@@ -179,6 +245,12 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   deleteCustomer: async (customer: CustomerDto) => {
     if (!customer.id) return;
     await customerApi.delete(customer.id);
+    if (get().allCustomersLoaded) {
+      set((state) => ({
+        allCustomers: state.allCustomers.filter((c) => c.id !== customer.id),
+      }));
+    }
+    useInvoiceStore.getState().syncCustomerDeleted(customer.id);
     useToastStore
       .getState()
       .showToast(
@@ -188,25 +260,36 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         5000
       );
 
-    const { pageData, page } = get();
+    const { pageData, page, debouncedSearch } = get();
     if (pageData.content.length <= 1 && page > 0) {
       set({ page: Math.max(0, page - 1) });
+      void get().fetchTotalCustomers();
       return 'page-decremented';
     }
-    await get().fetchCustomers();
+    await Promise.all([
+      get().fetchCustomers(),
+      ...(debouncedSearch ? [get().fetchTotalCustomers()] : []),
+    ]);
     return 'refetched';
   },
 
   reset: () => {
     customersAbortController?.abort();
     customersAbortController = null;
+    totalCustomersAbortController?.abort();
+    totalCustomersAbortController = null;
+    allCustomersAbortController?.abort();
+    allCustomersAbortController = null;
     set((state) => ({
       pageData: createEmptyPage(state.pageSize),
       totalElements: 0,
+      allCustomers: [],
+      allCustomersLoaded: false,
       page: 0,
       searchTerm: '',
       debouncedSearch: '',
       loading: false,
+      error: null,
       requestId: state.requestId + 1,
     }));
   },

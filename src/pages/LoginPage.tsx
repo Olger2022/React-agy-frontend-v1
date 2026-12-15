@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Navigate, NavLink, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck, UserPlus } from 'lucide-react';
 import { LoginForm, type LoginFormHandle } from '../components/auth/LoginForm';
 import { RegisterForm } from '../components/auth/RegisterForm';
@@ -11,8 +11,24 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from '../stores/useToastStore';
 import type { RegisterRequest } from '../types';
 
+function getSafeRedirectPath(state: unknown): string {
+  if (
+    state &&
+    typeof state === 'object' &&
+    'from' in state &&
+    typeof (state as { from?: unknown }).from === 'string'
+  ) {
+    const raw = (state as { from: string }).from;
+    if (raw.startsWith('/') && !raw.startsWith('//') && raw !== '/login') {
+      return raw;
+    }
+  }
+  return '/';
+}
+
 export const LoginPage: React.FC = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const checkingSession = useAuthStore((state) => state.checkingSession);
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
   const error = useAuthStore((state) => state.error);
@@ -20,8 +36,11 @@ export const LoginPage: React.FC = () => {
   const loading = useAuthStore((state) => state.loading);
   const showToast = useToastStore((state) => state.showToast);
   const navigate = useNavigate();
+  const location = useLocation();
   const loginFormRef = useRef<LoginFormHandle>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
+
+  const redirectTo = getSafeRedirectPath(location.state);
 
   useEffect(() => {
     return () => {
@@ -29,8 +48,25 @@ export const LoginPage: React.FC = () => {
     };
   }, [clearError]);
 
+  if (checkingSession) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-indigo-50/50 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"
+      >
+        <div className="w-full max-w-md rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-8 shadow-xl space-y-4 animate-pulse">
+          <div className="w-12 h-12 rounded-2xl bg-slate-200 dark:bg-slate-800 mx-auto" />
+          <div className="h-5 w-44 rounded-lg bg-slate-200 dark:bg-slate-800 mx-auto" />
+          <div className="h-3 w-64 rounded-lg bg-slate-200/80 dark:bg-slate-800/80 mx-auto" />
+        </div>
+        <span className="sr-only">Verificando sesión…</span>
+      </div>
+    );
+  }
+
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   const handleSubmit = async (values: LoginFormValues) => {
@@ -42,7 +78,7 @@ export const LoginPage: React.FC = () => {
       'Bienvenido',
       5000
     );
-    navigate('/');
+    navigate(redirectTo, { replace: true });
   };
 
   const handleRegisterSubmit = async (values: RegisterRequest) => {
@@ -54,7 +90,7 @@ export const LoginPage: React.FC = () => {
       'Registro Exitoso',
       5000
     );
-    navigate('/');
+    navigate(redirectTo, { replace: true });
   };
 
   const handleSelectTestAccount = (credentials: LoginFormValues) => {

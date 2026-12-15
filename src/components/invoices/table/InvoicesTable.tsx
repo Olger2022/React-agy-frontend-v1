@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { FileText, Filter, Lock, LogIn, SearchX, X } from 'lucide-react';
 import type { CustomerDto, InvoiceDto } from '../../../types';
 import { Pagination } from '../../common/Pagination';
@@ -27,6 +27,7 @@ interface InvoicesTableProps {
   pageSize: number;
   onSearchChange: (value: string) => void;
   onCustomerFilterChange: (customerId: number | null) => void;
+  onClearFilters?: () => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onView: (invoice: InvoiceDto) => void;
@@ -51,13 +52,26 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
   pageSize,
   onSearchChange,
   onCustomerFilterChange,
+  onClearFilters,
   onPageChange,
   onPageSizeChange,
   onView,
   onEdit,
   onDelete,
 }) => {
+  const location = useLocation();
   const hasFilters = Boolean(debouncedSearch) || selectedCustomerId !== null;
+  const hasSelectedCustomerInList =
+    selectedCustomerId === null || customers.some((c) => c.id === selectedCustomerId);
+
+  const handleClearFilters = () => {
+    if (onClearFilters) {
+      onClearFilters();
+    } else {
+      onSearchChange('');
+      onCustomerFilterChange(null);
+    }
+  };
 
   const emptyState = !isAuthenticated
     ? {
@@ -65,7 +79,11 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
         title: 'Autenticación requerida',
         text: 'Debes iniciar sesión para consultar las facturas registradas.',
         action: (
-          <NavLink to="/login" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+          <NavLink
+            to="/login"
+            state={{ from: `${location.pathname}${location.search}` }}
+            className={buttonVariants({ variant: 'primary', size: 'sm' })}
+          >
             <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Iniciar Sesión</span>
           </NavLink>
@@ -79,14 +97,7 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
             ? `No se encontraron facturas para «${debouncedSearch}».`
             : 'El cliente seleccionado aún no tiene facturas registradas.',
           action: (
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                onSearchChange('');
-                onCustomerFilterChange(null);
-              }}
-            >
+            <Button variant="secondary" size="xs" onClick={handleClearFilters}>
               Limpiar filtros
             </Button>
           ),
@@ -133,6 +144,9 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
                 className="text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 px-3 py-1.5 max-w-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">Todos los clientes</option>
+                {!hasSelectedCustomerInList && selectedCustomerId !== null && (
+                  <option value={selectedCustomerId}>Cliente #{selectedCustomerId}</option>
+                )}
                 {customers.map((c) => (
                   <option key={c.id} value={c.id ?? ''}>
                     #{c.id} — {c.name} {c.lastname}

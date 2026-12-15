@@ -34,8 +34,10 @@ export function usePaginatedCustomers({
   const storeSearchTerm = useCustomerStore((state) => state.searchTerm);
   const storeDebouncedSearch = useCustomerStore((state) => state.debouncedSearch);
   const loading = useCustomerStore((state) => state.loading);
+  const error = useCustomerStore((state) => state.error);
 
   const fetchCustomers = useCustomerStore((state) => state.fetchCustomers);
+  const fetchTotalCustomers = useCustomerStore((state) => state.fetchTotalCustomers);
   const setStorePage = useCustomerStore((state) => state.setPage);
   const setStorePageSize = useCustomerStore((state) => state.setPageSize);
   const setStoreSearchTerm = useCustomerStore((state) => state.setSearchTerm);
@@ -123,6 +125,14 @@ export function usePaginatedCustomers({
     [syncUrl, activePageSize, activeDebouncedSearch, setSearchParams, setStorePage]
   );
 
+  // Auto-clamp out-of-bounds page (e.g. ?page=99 or shrinking dataset after concurrent deletes)
+  useEffect(() => {
+    if (!isAuthenticated || loading) return;
+    if (pageData.totalPages > 0 && activePage >= pageData.totalPages) {
+      handlePageChange(pageData.totalPages - 1, { replace: true });
+    }
+  }, [isAuthenticated, loading, pageData.totalPages, activePage, handlePageChange]);
+
   const handlePageSizeChange = useCallback(
     (nextSize: number) => {
       if (syncUrl) {
@@ -159,7 +169,10 @@ export function usePaginatedCustomers({
   const refresh = useCallback(() => {
     if (!isAuthenticated) return;
     void fetchCustomers();
-  }, [isAuthenticated, fetchCustomers]);
+    if (activeDebouncedSearch) {
+      void fetchTotalCustomers();
+    }
+  }, [isAuthenticated, fetchCustomers, activeDebouncedSearch, fetchTotalCustomers]);
 
   const activeContent = isAuthenticated ? pageData.content : [];
 
@@ -172,6 +185,7 @@ export function usePaginatedCustomers({
     searchTerm: activeSearchTerm,
     debouncedSearch: activeDebouncedSearch,
     loading: isAuthenticated ? loading : false,
+    error: isAuthenticated ? error : null,
     refresh,
     handlePageChange,
     handlePageSizeChange,

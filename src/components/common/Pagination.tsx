@@ -35,8 +35,10 @@ export const Pagination: React.FC<PaginationProps> = ({
     return null;
   }
 
-  const from = totalElements === 0 ? 0 : currentPage * pageSize + 1;
-  const to = Math.min((currentPage + 1) * pageSize, totalElements);
+  const maxPageIndex = Math.max(0, totalPages - 1);
+  const safeCurrentPage = Math.min(Math.max(0, currentPage), maxPageIndex);
+  const from = totalElements === 0 ? 0 : Math.min(safeCurrentPage * pageSize + 1, totalElements);
+  const to = totalElements === 0 ? 0 : Math.min((safeCurrentPage + 1) * pageSize, totalElements);
 
   const getPageNumbers = (): (number | 'ellipsis')[] => {
     if (totalPages <= 7) {
@@ -44,8 +46,8 @@ export const Pagination: React.FC<PaginationProps> = ({
     }
 
     const pages: (number | 'ellipsis')[] = [];
-    const showLeftEllipsis = currentPage > 3;
-    const showRightEllipsis = currentPage < totalPages - 4;
+    const showLeftEllipsis = safeCurrentPage > 3;
+    const showRightEllipsis = safeCurrentPage < totalPages - 4;
 
     pages.push(0);
 
@@ -53,8 +55,8 @@ export const Pagination: React.FC<PaginationProps> = ({
       pages.push('ellipsis');
     }
 
-    const start = Math.max(1, currentPage - 1);
-    const end = Math.min(totalPages - 2, currentPage + 1);
+    const start = Math.max(1, safeCurrentPage - 1);
+    const end = Math.min(totalPages - 2, safeCurrentPage + 1);
 
     for (let i = start; i <= end; i++) {
       if (!pages.includes(i)) {
@@ -110,7 +112,7 @@ export const Pagination: React.FC<PaginationProps> = ({
       >
         <PaginationNavButton
           onClick={() => onPageChange(0)}
-          disabled={currentPage === 0 || loading}
+          disabled={safeCurrentPage === 0 || loading}
           title="Primera página"
           ariaLabel="Primera página"
         >
@@ -118,8 +120,8 @@ export const Pagination: React.FC<PaginationProps> = ({
         </PaginationNavButton>
 
         <PaginationNavButton
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 0 || loading}
+          onClick={() => onPageChange(safeCurrentPage - 1)}
+          disabled={safeCurrentPage === 0 || loading}
           title="Página anterior"
           ariaLabel="Página anterior"
         >
@@ -145,7 +147,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 key={p}
                 onClick={() => onPageChange(p)}
                 disabled={loading}
-                active={p === currentPage}
+                active={p === safeCurrentPage}
                 ariaLabel={`Página ${p + 1}`}
               >
                 {p + 1}
@@ -155,8 +157,8 @@ export const Pagination: React.FC<PaginationProps> = ({
         </div>
 
         <PaginationNavButton
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage >= totalPages - 1 || loading}
+          onClick={() => onPageChange(safeCurrentPage + 1)}
+          disabled={safeCurrentPage >= maxPageIndex || loading}
           title="Página siguiente"
           ariaLabel="Página siguiente"
         >
@@ -164,8 +166,8 @@ export const Pagination: React.FC<PaginationProps> = ({
         </PaginationNavButton>
 
         <PaginationNavButton
-          onClick={() => onPageChange(totalPages - 1)}
-          disabled={currentPage >= totalPages - 1 || loading}
+          onClick={() => onPageChange(maxPageIndex)}
+          disabled={safeCurrentPage >= maxPageIndex || loading}
           title="Última página"
           ariaLabel="Última página"
         >

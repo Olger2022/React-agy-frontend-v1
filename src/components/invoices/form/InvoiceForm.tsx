@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { extractErrorMessage } from '../../../api/client';
 import { INVOICE_STATUS_VALUES, invoiceSchema } from '../../../schemas/invoice.schema';
@@ -70,6 +70,23 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  const customerRef = useRef<HTMLSelectElement>(null);
+  const invoiceNumberRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  const hasSelectedCustomerInList =
+    !customerId || customers.some((c) => String(c.id ?? '') === customerId);
+
+  const focusFirstError = (nextErrors: Record<string, string>) => {
+    if (nextErrors.customerId) {
+      customerRef.current?.focus();
+    } else if (nextErrors.invoiceNumber) {
+      invoiceNumberRef.current?.focus();
+    } else if (nextErrors.description) {
+      descriptionRef.current?.focus();
+    }
+  };
+
   const computedTotal = items.reduce((sum, item) => {
     const qty = Number(item.quantity);
     const price = Number(item.unitPrice);
@@ -92,6 +109,16 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
   const handleRemoveItem = (key: string) => {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
+    // Clear indexed item errors so shifted rows never inherit stale messages
+    setErrors((prev) => {
+      const next: Record<string, string> = {};
+      for (const [errKey, msg] of Object.entries(prev)) {
+        if (errKey !== 'items' && !errKey.startsWith('items.')) {
+          next[errKey] = msg;
+        }
+      }
+      return next;
+    });
   };
 
   const handleItemChange = (
@@ -132,6 +159,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
         }
       }
       setErrors(nextErrors);
+      focusFirstError(nextErrors);
       return;
     }
 
@@ -181,13 +209,15 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
             Cliente *
           </label>
           <select
+            ref={customerRef}
             id="invoice-customer"
             value={customerId}
             onChange={(e) => {
               setCustomerId(e.target.value);
               clearError('customerId');
             }}
-            aria-invalid={Boolean(errors.customerId)}
+            aria-invalid={Boolean(errors.customerId) || undefined}
+            aria-describedby={errors.customerId ? 'invoice-customer-error' : undefined}
             className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
               errors.customerId
                 ? 'border-rose-400 dark:border-rose-500'
@@ -195,6 +225,11 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
             }`}
           >
             <option value="">Selecciona un cliente…</option>
+            {!hasSelectedCustomerInList && customerId && (
+              <option value={customerId}>
+                #{customerId} — {initialData?.customerName || `Cliente #${customerId}`}
+              </option>
+            )}
             {customers.map((c) => (
               <option key={c.id} value={c.id ?? ''}>
                 #{c.id} — {c.name} {c.lastname}
@@ -202,11 +237,18 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
             ))}
           </select>
           {errors.customerId && (
-            <p className="text-xs text-rose-600 dark:text-rose-400">{errors.customerId}</p>
+            <p
+              id="invoice-customer-error"
+              role="alert"
+              className="text-xs text-rose-600 dark:text-rose-400"
+            >
+              {errors.customerId}
+            </p>
           )}
         </div>
 
         <FormField
+          ref={invoiceNumberRef}
           label="Número de Factura *"
           name="invoice-number"
           required
@@ -258,6 +300,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
       </div>
 
       <TextAreaField
+        ref={descriptionRef}
         label="Descripción general (opcional)"
         name="invoice-description"
         maxLength={500}
@@ -293,7 +336,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
         </div>
 
         {errors.items && (
-          <p className="text-xs text-rose-600 dark:text-rose-400">{errors.items}</p>
+          <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+            {errors.items}
+          </p>
         )}
 
         <div className="space-y-2.5">
@@ -337,7 +382,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       }`}
                     />
                     {descError && (
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400">{descError}</p>
+                      <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
+                        {descError}
+                      </p>
                     )}
                   </div>
 
@@ -364,7 +411,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       }`}
                     />
                     {qtyError && (
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400">{qtyError}</p>
+                      <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
+                        {qtyError}
+                      </p>
                     )}
                   </div>
 
@@ -391,7 +440,9 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       }`}
                     />
                     {priceError && (
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400">{priceError}</p>
+                      <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">
+                        {priceError}
+                      </p>
                     )}
                   </div>
 

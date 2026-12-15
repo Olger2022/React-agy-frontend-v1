@@ -20,7 +20,7 @@ function getInitialTheme(): Theme {
     : 'light';
 }
 
-function applyTheme(theme: Theme): void {
+function applyTheme(theme: Theme, options?: { persist?: boolean }): void {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -33,13 +33,17 @@ function applyTheme(theme: Theme): void {
       themeColorMeta.content = theme === 'dark' ? '#020617' : '#f8fafc';
     }
   }
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem('theme', theme);
+  if (options?.persist !== false && typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // Ignore storage quota/privacy restrictions
+    }
   }
 }
 
 const initialTheme = getInitialTheme();
-applyTheme(initialTheme);
+applyTheme(initialTheme, { persist: false });
 
 export const useThemeStore = create<ThemeState>((set) => ({
   theme: initialTheme,
@@ -55,3 +59,16 @@ export const useThemeStore = create<ThemeState>((set) => ({
     set({ theme: newTheme, isDark: newTheme === 'dark' });
   },
 }));
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key !== 'theme') return;
+    const syncedTheme: Theme | null =
+      event.newValue === 'dark' || event.newValue === 'light' ? event.newValue : null;
+    if (!syncedTheme) return;
+    if (useThemeStore.getState().theme !== syncedTheme) {
+      applyTheme(syncedTheme, { persist: false });
+      useThemeStore.setState({ theme: syncedTheme, isDark: syncedTheme === 'dark' });
+    }
+  });
+}

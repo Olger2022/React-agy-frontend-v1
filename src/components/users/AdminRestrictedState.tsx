@@ -1,10 +1,14 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { Home, ShieldAlert } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Home, LogIn, ShieldAlert } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { Card } from '../common/ui/Card';
 import { buttonVariants } from '../common/ui/buttonStyles';
 
 export const AdminRestrictedState: React.FC = () => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const location = useLocation();
+
   return (
     <div className="max-w-xl mx-auto py-16 px-4">
       <Card className="p-8 sm:p-10 text-center space-y-5">
@@ -20,11 +24,23 @@ export const AdminRestrictedState: React.FC = () => {
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-md mx-auto">
             Esta sección está disponible exclusivamente para cuentas con rol de{' '}
-            <strong className="text-slate-700 dark:text-slate-200">Administrador</strong>. Inicia
-            sesión con una cuenta autorizada para gestionar usuarios y permisos.
+            <strong className="text-slate-700 dark:text-slate-200">Administrador</strong>.{' '}
+            {isAuthenticated
+              ? 'Tu cuenta actual no cuenta con permisos de administración de usuarios.'
+              : 'Inicia sesión con una cuenta autorizada para gestionar usuarios y permisos.'}
           </p>
         </div>
-        <div className="pt-1">
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+          {!isAuthenticated && (
+            <NavLink
+              to="/login"
+              state={{ from: `${location.pathname}${location.search}` }}
+              className={buttonVariants({ variant: 'primary', size: 'md' })}
+            >
+              <LogIn className="w-4 h-4" aria-hidden="true" />
+              <span>Iniciar Sesión</span>
+            </NavLink>
+          )}
           <NavLink
             to="/"
             className={buttonVariants({ variant: 'secondary', size: 'md' })}

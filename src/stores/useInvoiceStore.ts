@@ -15,6 +15,7 @@ interface InvoiceState {
   debouncedSearch: string;
   customerId: number | null;
   loading: boolean;
+  error: string | null;
   requestId: number;
   fetchInvoices: () => Promise<void>;
   fetchTotalInvoices: () => Promise<void>;
@@ -32,6 +33,8 @@ interface InvoiceState {
   createInvoice: (data: Omit<InvoiceDto, 'id'>) => Promise<InvoiceDto>;
   updateInvoice: (id: number, data: InvoiceDto) => Promise<InvoiceDto>;
   deleteInvoice: (invoice: InvoiceDto) => Promise<'page-decremented' | 'refetched' | void>;
+  syncCustomerName: (customerId: number, fullName: string) => void;
+  syncCustomerDeleted: (customerId: number) => void;
   reset: () => void;
 }
 
@@ -48,6 +51,7 @@ const createEmptyPage = (size: number): PageResponse<InvoiceDto> => ({
 });
 
 let invoicesAbortController: AbortController | null = null;
+let totalInvoicesAbortController: AbortController | null = null;
 
 export const useInvoiceStore = create<InvoiceState>((set, get) => ({
   pageData: createEmptyPage(10),
@@ -59,6 +63,7 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
   debouncedSearch: '',
   customerId: null,
   loading: false,
+  error: null,
   requestId: 0,
 
   fetchInvoices: async () => {
@@ -68,7 +73,7 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
 
     const { page, pageSize, sort, debouncedSearch, customerId } = get();
     const currentRequestId = get().requestId + 1;
-    set({ requestId: currentRequestId, loading: true });
+    set({ requestId: currentRequestId, loading: true, error: null });
 
     try {
       const data = await invoiceApi.getPage(
@@ -85,12 +90,18 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
       set((state) => ({
         pageData: data,
         totalElements: !debouncedSearch && !customerId ? data.totalElements : state.totalElements,
+        error: null,
       }));
     } catch (err) {
       if (axios.isCancel(err) || get().requestId !== currentRequestId) return;
+      const msg = extractErrorMessage(err);
+      set((state) => ({
+        pageData: createEmptyPage(state.pageSize),
+        error: msg,
+      }));
       useToastStore
         .getState()
-        .showToast(extractErrorMessage(err), 'error', 'Error al cargar facturas');
+        .showToast(msg, 'error', 'Error al cargar facturas');
     } finally {
       if (invoicesAbortController === controller) {
         invoicesAbortController = null;
@@ -102,11 +113,20 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
   },
 
   fetchTotalInvoices: async () => {
+    totalInvoicesAbortController?.abort();
+    const controller = new AbortController();
+    totalInvoicesAbortController = controller;
+
     try {
-      const data = await invoiceApi.getPage({ page: 0, size: 1 });
+      const data = await invoiceApi.getPage({ page: 0, size: 1 }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       set({ totalElements: data.totalElements });
     } catch {
       // Non-critical summary count
+    } finally {
+      if (totalInvoicesAbortController === controller) {
+        totalInvoicesAbortController = null;
+      }
     }
   },
 
@@ -124,14 +144,14 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
   },
 
   setSearchTerm: (term: string) => {
-    if (get().searchTerm !== term || get().page !== 0) {
-      set({ searchTerm: term, page: 0 });
+    if (get().searchTerm !== term) {
+      set({ searchTerm: term });
     }
   },
 
   setDebouncedSearch: (term: string) => {
-    if (get().debouncedSearch !== term) {
-      set({ debouncedSearch: term });
+    if (get().debouncedSearch !== term || get().page !== 0) {
+      set({ debouncedSearch: term, page: 0 });
     }
   },
 
@@ -220,9 +240,33 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
     return 'refetched';
   },
 
+  syncCustomerName: (customerId: number, fullName: string) => {
+    set((state) => {
+      const hasMatch = state.pageData.content.some((inv) => inv.customerId === customerId);
+      if (!hasMatch) return state;
+      return {
+        pageData: {
+          ...state.pageData,
+          content: state.pageData.content.map((inv) =>
+            inv.customerId === customerId ? { ...inv, customerName: fullName } : inv
+          ),
+        },
+      };
+    });
+  },
+
+  syncCustomerDeleted: (deletedCustomerId: number) => {
+    set((state) => ({
+      customerId: state.customerId === deletedCustomerId ? null : state.customerId,
+      page: state.customerId === deletedCustomerId ? 0 : state.page,
+    }));
+  },
+
   reset: () => {
     invoicesAbortController?.abort();
     invoicesAbortController = null;
+    totalInvoicesAbortController?.abort();
+    totalInvoicesAbortController = null;
     set((state) => ({
       pageData: createEmptyPage(state.pageSize),
       totalElements: 0,
@@ -231,6 +275,7 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
       debouncedSearch: '',
       customerId: null,
       loading: false,
+      error: null,
       requestId: state.requestId + 1,
     }));
   },

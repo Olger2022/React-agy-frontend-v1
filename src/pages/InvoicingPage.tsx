@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { FilePlus2, FileText, RefreshCw } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
-import { customerApi } from '../api/customer.api';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';
@@ -9,8 +8,9 @@ import { Button } from '../components/common/ui/Button';
 import { InvoicesTable } from '../components/invoices/table/InvoicesTable';
 import { usePaginatedInvoices } from '../hooks/usePaginatedInvoices';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useCustomerStore } from '../stores/useCustomerStore';
 import { useToastStore } from '../stores/useToastStore';
-import type { CustomerDto, InvoiceDto } from '../types';
+import type { InvoiceDto } from '../types';
 
 const loadInvoiceModal = () =>
   import('../components/invoices/modal/InvoiceModal').then((m) => ({
@@ -39,6 +39,9 @@ export const InvoicingPage: React.FC = () => {
   const checkingSession = useAuthStore((state) => state.checkingSession);
   const showToast = useToastStore((state) => state.showToast);
 
+  const allCustomers = useCustomerStore((state) => state.allCustomers);
+  const fetchAllCustomers = useCustomerStore((state) => state.fetchAllCustomers);
+
   const {
     invoices,
     currentPage,
@@ -49,7 +52,9 @@ export const InvoicingPage: React.FC = () => {
     debouncedSearch,
     customerId,
     loading,
-    refresh,
+    error,
+    refresh: refreshInvoices,
+    clearFilters,
     handlePageChange,
     handlePageSizeChange,
     handleSearchChange,
@@ -59,7 +64,6 @@ export const InvoicingPage: React.FC = () => {
     deleteInvoice,
   } = usePaginatedInvoices({ isAuthenticated });
 
-  const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDto | null>(null);
   const [detailInvoice, setDetailInvoice] = useState<InvoiceDto | null>(null);
@@ -68,28 +72,17 @@ export const InvoicingPage: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
+    if (!isAuthenticated) return;
+    void fetchAllCustomers();
+  }, [isAuthenticated, fetchAllCustomers]);
 
-    let cancelled = false;
-    void customerApi
-      .getAll()
-      .then((list) => {
-        if (!cancelled) {
-          setCustomers(list);
-        }
-      })
-      .catch(() => {
-        // Non-blocking: table remains functional even if selector list fails
-      });
+  const refresh = useCallback(() => {
+    if (!isAuthenticated) return;
+    refreshInvoices();
+    void fetchAllCustomers({ force: true });
+  }, [isAuthenticated, refreshInvoices, fetchAllCustomers]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated]);
-
-  const activeCustomers = isAuthenticated ? customers : [];
+  const activeCustomers = isAuthenticated ? allCustomers : [];
 
   const activeCustomer =
     customerId !== null ? activeCustomers.find((c) => c.id === customerId) ?? null : null;
@@ -157,6 +150,8 @@ export const InvoicingPage: React.FC = () => {
       setConfirmOpen(false);
       setInvoiceToDelete(null);
     } catch (err) {
+      setConfirmOpen(false);
+      setInvoiceToDelete(null);
       showToast(extractErrorMessage(err), 'error', 'Error al eliminar factura');
     } finally {
       setDeleting(false);
@@ -222,6 +217,22 @@ export const InvoicingPage: React.FC = () => {
         <AlertBanner variant="warning" title="Sesión Requerida">
           Inicia sesión desde el botón superior para consultar las facturas registradas.
         </AlertBanner>
+      ) : error ? (
+        <AlertBanner variant="error" title="No se pudieron cargar las facturas">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <div className="flex items-center gap-2">
+              {customerId !== null && (
+                <Button type="button" variant="secondary" size="xs" onClick={clearFilters}>
+                  Ver todas las facturas
+                </Button>
+              )}
+              <Button type="button" variant="secondary" size="xs" onClick={refresh}>
+                Reintentar
+              </Button>
+            </div>
+          </div>
+        </AlertBanner>
       ) : !isAdmin ? (
         <AlertBanner variant="info">
           Conectado con rol <strong>Usuario Estándar</strong>: Permiso de solo lectura. Puedes
@@ -251,6 +262,7 @@ export const InvoicingPage: React.FC = () => {
           pageSize={pageSize}
           onSearchChange={handleSearchChange}
           onCustomerFilterChange={handleCustomerFilterChange}
+          onClearFilters={clearFilters}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
           onView={handleOpenView}

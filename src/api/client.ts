@@ -35,6 +35,7 @@ apiClient.interceptors.response.use(
       const requestUrl = error.config?.url ?? '';
       const isAuthProbe =
         requestUrl.includes('/auth/login') ||
+        requestUrl.includes('/auth/register') ||
         requestUrl.includes('/auth/me') ||
         requestUrl.includes('/auth/logout');
       if (!isAuthProbe) {
@@ -61,6 +62,12 @@ export function extractErrorMessage(error: unknown): string {
     }
     if (axiosErr.response?.data?.error) {
       return `${axiosErr.response.data.error} (${axiosErr.response.status})`;
+    }
+    if (axiosErr.response?.status === 403 && !axiosErr.response?.data?.message) {
+      return 'No tienes permisos suficientes para realizar esta acción.';
+    }
+    if (axiosErr.code === 'ECONNABORTED') {
+      return 'La solicitud tardó demasiado en responder. Inténtalo nuevamente.';
     }
     if (axiosErr.message === 'Network Error') {
       return 'No se pudo conectar con el servidor. Verifica que el servicio esté activo e inténtalo nuevamente.';

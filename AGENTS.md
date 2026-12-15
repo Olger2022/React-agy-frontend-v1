@@ -1,8 +1,11 @@
-# AGENTS.md — Guía de Contexto para `4-react-app`
+# AGENTS.md — Guía de Contexto para `4-react-app` (`React-agy-frontend-v1`)
 
 ## 1. Descripción General y Stack Tecnológico
 
-**GestiónPro (`4-react-app`)** es una aplicación frontend SPA conectada a una API REST en **Spring Boot** (`../3-spring-api` en `http://localhost:8080`) mediante cookies `HttpOnly` (`withCredentials: true`), con soporte de roles (`ROLE_ADMIN`, `ROLE_USER`), paginación y tema claro/oscuro.
+**GestiónPro (`4-react-app`)** es una aplicación frontend SPA conectada a una API REST en **Spring Boot** (`../3-spring-api` en `http://localhost:8080`) mediante cookies `HttpOnly` (`withCredentials: true`), con soporte de roles (`ROLE_ADMIN`, `ROLE_USER`), facturación, paginación y tema claro/oscuro.
+
+- **Repositorio Frontend**: `https://github.com/Olger2022/React-agy-frontend-v1`
+- **Repositorio Backend**: `https://github.com/Olger2022/Spring-agy-backend-v1` (`../3-spring-api`)
 
 ### Stack Tecnológico (`package.json`)
 - **UI y Framework**: **React `^19.3.1`** (`19.3.1` instalada en `package-lock.json`) y `react-dom` `^19.3.1`
@@ -39,17 +42,17 @@ Para probar flujos completos de autenticación y datos reales, el backend Spring
 
 ```text
 src/
-├── App.tsx                  # Enrutador principal, AppLayout y checkSession() inicial
+├── App.tsx                  # Enrutador principal con React.lazy + Suspense, ErrorBoundary, AppLayout y checkSession() inicial
 ├── main.tsx                 # Punto de entrada React 19
 ├── index.css                # Tailwind v4 (@variant dark) y animaciones globales
 ├── api/
 │   ├── client.ts            # apiClient (/api), actuatorClient (/actuator) y extractErrorMessage()
-│   ├── auth.api.ts          # login, logout, getMe, checkHealth
+│   ├── auth.api.ts          # login, register, logout, getMe, checkHealth
 │   ├── customer.api.ts      # CRUD y getPage (/customers/page)
 │   ├── invoice.api.ts       # CRUD, getPage (/invoices/page) y getByCustomerId (/customers/:id/invoices)
 │   └── user.api.ts          # CRUD de usuarios (/users)
 ├── stores/
-│   ├── useAuthStore.ts      # Sesión, roles (isAuthenticated, isAdmin, isUser), login/logout
+│   ├── useAuthStore.ts      # Sesión, roles (isAuthenticated, isAdmin, isUser), login/register/logout
 │   ├── useCustomerStore.ts  # Estado paginado, búsqueda y CRUD de clientes
 │   ├── useInvoiceStore.ts   # Estado paginado, filtro por cliente, búsqueda y CRUD de facturas
 │   ├── useUserStore.ts      # Listado y CRUD de usuarios
@@ -57,20 +60,21 @@ src/
 │   └── useToastStore.ts     # Notificación toast global (toast activo, progress y temporizador)
 ├── schemas/
 │   ├── validation.ts        # validateWithZod() -> mapa plano de errores por campo
-│   ├── auth.schema.ts       # loginSchema
+│   ├── auth.schema.ts       # loginSchema, registerSchema
 │   ├── customer.schema.ts   # customerSchema, customerStep1Schema, customerStep2Schema
 │   ├── invoice.schema.ts    # invoiceSchema, invoiceItemSchema, INVOICE_STATUS_VALUES
 │   └── user.schema.ts       # DEFAULT_USER_ROLES, createUserSchema, updateUserSchema
 ├── types/
-│   └── index.ts             # UserDto, CustomerDto, InvoiceDto, InvoiceItemDto, PageResponse<T>, etc.
+│   └── index.ts             # UserDto, CustomerDto, InvoiceDto, InvoiceItemDto, RegisterRequest, PageResponse<T>, etc.
 ├── hooks/
+│   ├── useDialogAccessibility.ts
 │   ├── usePaginatedCustomers.ts
 │   └── usePaginatedInvoices.ts
 ├── components/
-│   ├── auth/                # LoginForm, QuickLoginCards
-│   ├── common/              # ModalShell (canónico), AlertBanner, ConfirmDialog, FormField, TextAreaField, PageHeader, Pagination, SearchInput, TableActionButtons, TableStateRow, ThemeToggle, ToastContainer
-│   │   ├── ui/              # Button, Badge, Card, TextInput, TextArea (y borradores ModalShell, RoleSelect)
-│   │   ├── form/            # FormActions
+│   ├── auth/                # LoginForm, RegisterForm, QuickLoginCards, TestAccountsCard
+│   ├── common/              # ModalShell (canónico), ErrorBoundary, AlertBanner, ConfirmDialog, FormField, TextAreaField, PageHeader, Pagination, SearchInput, TableActionButtons, TableStateRow, ThemeToggle, ToastContainer
+│   │   ├── ui/              # Button, buttonStyles, Badge, Card, TextInput, TextArea (y borradores ModalShell, RoleSelect)
+│   │   ├── form/            # FieldWrapper, FormActions
 │   │   ├── table/           # DataTableShell, Table, TableToolbar, ContactCell
 │   │   └── pagination/      # PageSizeSelector, PaginationButton
 │   ├── customers/           # form/, modal/, table/ + index.ts
@@ -109,7 +113,7 @@ src/
 - **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/api/`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore`, `useInvoiceStore` y `useUserStore`.
 - **Validación (`src/schemas/`)**: validar entradas de formularios con Zod mediante `validateWithZod(schema, data)` antes de enviar mutaciones al backend.
   - Al crear usuarios, el rol por defecto es `DEFAULT_USER_ROLES` (`['ROLE_USER']`).
-- **Componentes reutilizables**: para nuevos modales usar `src/components/common/ModalShell.tsx` (usado por `CustomerModal` y `UserModal`), no el borrador en `src/components/common/ui/ModalShell.tsx`.
+- **Componentes reutilizables**: para nuevos modales usar `src/components/common/ModalShell.tsx` (usado por `CustomerModal`, `InvoiceModal` y `UserModal`), no el borrador en `src/components/common/ui/ModalShell.tsx`.
 
 ### UI, Estilos e Idioma
 - **Tailwind CSS v4 (`src/index.css`)**: configurado con `@import "tailwindcss";` y variante oscura por clase (`@variant dark (&:where(.dark, .dark *));`). Mantener soporte para ambos temas (`dark:*`) en componentes nuevos o modificados.
@@ -117,7 +121,7 @@ src/
 - **Iconografía**: usar `lucide-react`.
 
 ### Repositorio Git
-- `4-react-app` mantiene su propio repositorio `.git` independiente del directorio padre (`ejemplos-spring-api`, que lo excluye mediante `.gitignore`).
+- `4-react-app` mantiene su propio repositorio `.git` independiente del directorio padre (`ejemplos-spring-api`, que lo excluye mediante `.gitignore`), publicado en `https://github.com/Olger2022/React-agy-frontend-v1.git` (rama principal `main`).
 
 ---
 

@@ -30,7 +30,6 @@ export function usePaginatedCustomers({
   const pageData = useCustomerStore((state) => state.pageData);
   const storePage = useCustomerStore((state) => state.page);
   const storePageSize = useCustomerStore((state) => state.pageSize);
-  const sort = useCustomerStore((state) => state.sort);
   const storeSearchTerm = useCustomerStore((state) => state.searchTerm);
   const storeDebouncedSearch = useCustomerStore((state) => state.debouncedSearch);
   const loading = useCustomerStore((state) => state.loading);
@@ -107,7 +106,6 @@ export function usePaginatedCustomers({
     activePage,
     activePageSize,
     activeDebouncedSearch,
-    sort,
     hydrateFilters,
     fetchCustomers,
   ]);

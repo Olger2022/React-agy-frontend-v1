@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, UserCheck, UserPlus } from 'lucide-react';
-import { extractErrorMessage } from '../api/client';
+import { extractErrorMessage } from '../services/apis';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';

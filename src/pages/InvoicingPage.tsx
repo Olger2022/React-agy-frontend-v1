@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { FilePlus2, FileText, RefreshCw } from 'lucide-react';
-import { extractErrorMessage } from '../api/client';
+import { extractErrorMessage } from '../services/apis';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PageHeader } from '../components/common/PageHeader';

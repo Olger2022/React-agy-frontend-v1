@@ -64,20 +64,20 @@ cd ../3-spring-api
 
 ### 2. Configurar Variables de Entorno e Iniciar el Frontend (`React-agy-frontend-v1`)
 
-Copia `.env.example` a `.env` (o edita `.env`) y define la URL base del backend:
+Copia `.env.example` a `.env` (o edita `.env`) y define la URL base obligatoria de la API del backend (incluyendo `/api`):
 
 ```env
-VITE_API_BASE_URL=http://localhost:8080
+VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-> Si dejas `VITE_API_BASE_URL` vacío, los clientes Axios usarán rutas relativas (`/api` y `/actuator`), ideales cuando se sirve detrás de un proxy inverso o el proxy de desarrollo de Vite.
+> `VITE_API_BASE_URL` es obligatoria: si no está definida o no tiene un formato de URL válido, la aplicación y Vite lanzarán un error explícito al iniciar.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Disponible en `http://localhost:5173`. `apiClient` y `actuatorClient` utilizan `VITE_API_BASE_URL` y el proxy de Vite redirige `/api` y `/actuator` hacia ese mismo destino (por defecto `http://localhost:8080`).
+Disponible en `http://localhost:5173`. `apiClient` usa directamente `VITE_API_BASE_URL`, `actuatorClient` deriva `<origen>/actuator` a partir de esa misma URL y el proxy de Vite apunta al mismo origen del backend.
 
 ---
 
@@ -108,7 +108,7 @@ El repositorio incluye `vercel.json` preconfigurado para Vite + React Router SPA
 1. Importa el repositorio `React-agy-frontend-v1` en Vercel.
 2. En **Project Settings → Environment Variables**, agrega:
    ```env
-   VITE_API_BASE_URL=https://<tu-backend-docker>
+   VITE_API_BASE_URL=https://<tu-backend-docker>/api
    ```
 3. En el backend Docker (`3-spring-api`), habilita cookies cross-site y CORS para tu dominio de Vercel:
    ```env
@@ -122,6 +122,6 @@ El repositorio incluye `vercel.json` preconfigurado para Vite + React Router SPA
 También incluye `Dockerfile` multi-etapa (`node:22-alpine` → `nginx:1.27-alpine`) y `nginx.conf` con fallback SPA y `HEALTHCHECK`:
 
 ```bash
-docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t react-agy-frontend-v1:latest .
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8080/api -t react-agy-frontend-v1:latest .
 docker run -p 5173:80 react-agy-frontend-v1:latest
 ```

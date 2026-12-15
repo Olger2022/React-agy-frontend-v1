@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { extractErrorMessage } from '../../../api/client';
+import { extractErrorMessage } from '../../../services/apis';
 import { INVOICE_STATUS_VALUES, invoiceSchema } from '../../../schemas/invoice.schema';
 import type { CustomerDto, InvoiceDto, InvoiceStatus } from '../../../types';
 import { AlertBanner } from '../../common/AlertBanner';

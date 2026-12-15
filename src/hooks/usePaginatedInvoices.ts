@@ -36,7 +36,6 @@ export function usePaginatedInvoices({
   const pageData = useInvoiceStore((state) => state.pageData);
   const storePage = useInvoiceStore((state) => state.page);
   const storePageSize = useInvoiceStore((state) => state.pageSize);
-  const sort = useInvoiceStore((state) => state.sort);
   const storeSearchTerm = useInvoiceStore((state) => state.searchTerm);
   const storeDebouncedSearch = useInvoiceStore((state) => state.debouncedSearch);
   const storeCustomerId = useInvoiceStore((state) => state.customerId);
@@ -119,7 +118,6 @@ export function usePaginatedInvoices({
     activePageSize,
     activeDebouncedSearch,
     activeCustomerId,
-    sort,
     hydrateFilters,
     fetchInvoices,
   ]);

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { extractErrorMessage } from '../../../api/client';
+import { extractErrorMessage } from '../../../services/apis';
 import { customerSchema } from '../../../schemas/customer.schema';
 import { validateWithZod } from '../../../schemas/validation';
 import type { CustomerDto } from '../../../types';

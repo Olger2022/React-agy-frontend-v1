@@ -31,12 +31,11 @@ Ejecutar desde la raíz de `4-react-app`:
 | `npm run preview` | Previsualiza localmente el build de producción |
 
 ### Variables de Entorno (`.env`) y Proxy de Desarrollo (`vite.config.ts`)
-- **`VITE_API_BASE_URL`** (`.env`, plantilla en `.env.example`, tipada en `src/vite-env.d.ts`): URL base del servidor backend (ej. `http://localhost:8080`).
-  - `apiClient` usa `${VITE_API_BASE_URL}/api` (o `/api` si está vacío).
-  - `actuatorClient` usa `${VITE_API_BASE_URL}/actuator` (o `/actuator` si está vacío).
+- **`VITE_API_BASE_URL`** (`.env`, plantilla en `.env.example`, tipada en `src/vite-env.d.ts`): **obligatoria**; URL base completa de la API del backend incluyendo `/api` (ej. `http://localhost:8080/api`). Si falta o tiene formato inválido, se lanza un error explícito al iniciar.
+  - `apiClient` usa directamente `VITE_API_BASE_URL` (sin barra final).
+  - `actuatorClient` deriva `<origen>/actuator` a partir de `VITE_API_BASE_URL` (eliminando el sufijo `/api`).
 - Proxy de desarrollo (`vite.config.ts`):
-  - `/api` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
-  - `/actuator` → `VITE_API_BASE_URL` (por defecto `http://localhost:8080`)
+  - `/api` y `/actuator` → origen derivado de `VITE_API_BASE_URL` (obligatoria).
 - Despliegue (**Vercel** y **Docker**):
   - `vercel.json`: preset Vite, rewrite SPA `/(.*) -> /index.html` y cabeceras de seguridad/caché. Configurar `VITE_API_BASE_URL` en Vercel apuntando al backend Docker HTTPS (con `JWT_COOKIE_SECURE=true`, `JWT_COOKIE_SAME_SITE=None` y `CORS_ALLOWED_ORIGINS` en el backend).
   - `Dockerfile` + `nginx.conf` + `.dockerignore`: build multi-etapa Node 22 → Nginx 1.27 Alpine con fallback SPA y `HEALTHCHECK`.
@@ -52,12 +51,14 @@ src/
 ├── App.tsx                  # Enrutador principal con React.lazy + Suspense, ROUTE_TITLES dinámicos, ErrorBoundary, AppLayout y checkSession() inicial
 ├── main.tsx                 # Punto de entrada React 19
 ├── index.css                # Tailwind v4 (@variant dark) y animaciones globales
-├── api/
-│   ├── client.ts            # apiClient (/api), actuatorClient (/actuator) y extractErrorMessage()
-│   ├── auth.api.ts          # login, register, logout, getMe, checkHealth (con soporte AbortSignal)
-│   ├── customer.api.ts      # CRUD (con soporte AbortSignal) y getPage (/customers/page)
-│   ├── invoice.api.ts       # CRUD, getPage (/invoices/page), getByInvoiceNumber y getByCustomerId (/customers/:id/invoices)
-│   └── user.api.ts          # CRUD de usuarios (/users)
+├── services/
+│   └── apis.ts              # Capa API centralizada: apiClient, actuatorClient, extractErrorMessage(), authApi, customerApi, invoiceApi, userApi y objeto apis
+├── api/                     # Re-exports de compatibilidad hacia src/services/apis.ts
+│   ├── client.ts
+│   ├── auth.api.ts
+│   ├── customer.api.ts
+│   ├── invoice.api.ts
+│   └── user.api.ts
 ├── stores/
 │   ├── useAuthStore.ts      # Sesión, roles (isAuthenticated, isAdmin, isUser), login/register/logout
 │   ├── useCustomerStore.ts  # Estado paginado, búsqueda y CRUD de clientes
@@ -115,9 +116,9 @@ src/
   - `react/rules-of-hooks` es `error` y `react/only-export-components` es `warn`.
 
 ### Arquitectura y Estado
-- **Capa API (`src/api/`)**: todas las peticiones pasan por `apiClient` (`baseURL: API_BASE_URL`, `withCredentials: true`) o `actuatorClient` (`baseURL: ACTUATOR_BASE_URL`), derivadas de `import.meta.env.VITE_API_BASE_URL` (con respaldo a `/api` y `/actuator`). No guardar tokens JWT manualmente en `localStorage`; la sesión depende de cookies `HttpOnly`.
-- **Manejo de errores**: usar `extractErrorMessage(error)` de `src/api/client.ts` para normalizar mensajes de error de Axios/Spring Boot (incluyendo mapas `errors` de validación en backend).
-- **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/api/`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore`, `useInvoiceStore` y `useUserStore`.
+- **Capa API (`src/services/apis.ts`, re-exportada en `src/api/`)**: todas las peticiones pasan por `apiClient` (`baseURL: API_BASE_URL`, `withCredentials: true`) o `actuatorClient` (`baseURL: ACTUATOR_BASE_URL`), derivadas de la variable obligatoria `import.meta.env.VITE_API_BASE_URL`. No guardar tokens JWT manualmente en `localStorage`; la sesión depende de cookies `HttpOnly`.
+- **Manejo de errores**: usar `extractErrorMessage(error)` de `src/services/apis.ts` para normalizar mensajes de error de Axios/Spring Boot (incluyendo mapas `errors` de validación en backend).
+- **Stores Zustand (`src/stores/`)**: encapsulan estado asíncrono y llamadas a `src/services/apis.ts`. Al cerrar sesión (`useAuthStore.getState().logout()`), se resetean `useCustomerStore`, `useInvoiceStore` y `useUserStore`.
 - **Validación (`src/schemas/`)**: validar entradas de formularios con Zod mediante `validateWithZod(schema, data)` antes de enviar mutaciones al backend.
   - Al crear usuarios, el rol por defecto es `DEFAULT_USER_ROLES` (`['ROLE_USER']`).
 - **Componentes reutilizables**: para nuevos modales usar `src/components/common/ModalShell.tsx` (usado por `CustomerModal`, `InvoiceModal` y `UserModal`), no el borrador en `src/components/common/ui/ModalShell.tsx`.

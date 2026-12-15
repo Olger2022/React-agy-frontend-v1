@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, RefreshCw, Wifi, WifiOff } from 'lucide-react';
-import { authApi } from '../../api/auth.api';
+import { authApi } from '../../services/apis';
 import type { BackendHealth } from '../../types';
 
 interface BackendStatusBadgeProps {
@@ -16,10 +16,12 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
 }) => {
   const [status, setStatus] = useState<HealthState>('CHECKING');
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
-  const [checkCount, setCheckCount] = useState(0);
+  const controllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const runHealthCheck = useCallback(() => {
+    controllerRef.current?.abort();
     const controller = new AbortController();
+    controllerRef.current = controller;
 
     authApi
       .checkHealth({ signal: controller.signal })
@@ -33,15 +35,18 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
         setStatus('DOWN');
         setLastChecked(new Date());
       });
+  }, []);
 
+  useEffect(() => {
+    runHealthCheck();
     return () => {
-      controller.abort();
+      controllerRef.current?.abort();
     };
-  }, [checkCount]);
+  }, [runHealthCheck]);
 
   const handleRecheck = () => {
     setStatus('CHECKING');
-    setCheckCount((prev) => prev + 1);
+    runHealthCheck();
   };
 
   const isChecking = status === 'CHECKING';

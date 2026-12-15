@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { create } from 'zustand';
-import { extractErrorMessage } from '../api/client';
-import { invoiceApi } from '../api/invoice.api';
+import { extractErrorMessage, invoiceApi } from '../services/apis';
 import type { InvoiceDto, PageResponse } from '../types';
 import { useToastStore } from './useToastStore';
 

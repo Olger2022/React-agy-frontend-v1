@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { extractErrorMessage } from '../../../api/client';
+import { extractErrorMessage } from '../../../services/apis';
 import {
   createUserSchema,
   DEFAULT_USER_ROLES,

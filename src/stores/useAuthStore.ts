@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { authApi } from '../api/auth.api';
-import { extractErrorMessage, setUnauthorizedHandler } from '../api/client';
+import { authApi, extractErrorMessage, setUnauthorizedHandler } from '../services/apis';
 import type { LoginRequest, RegisterRequest, UserDto } from '../types';
 import { useCustomerStore } from './useCustomerStore';
 import { useInvoiceStore } from './useInvoiceStore';
@@ -105,7 +104,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       const msg = extractErrorMessage(err);
       set({ error: msg });
-      throw new Error(msg);
+      throw new Error(msg, { cause: err });
     } finally {
       set({ loading: false });
     }
@@ -122,7 +121,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       const msg = extractErrorMessage(err);
       set({ error: msg });
-      throw new Error(msg);
+      throw new Error(msg, { cause: err });
     } finally {
       set({ loading: false });
     }

@@ -74,6 +74,18 @@ export const BACKEND_BASE_URL = backendBaseUrl;
 export const API_BASE_URL = apiBaseUrl;
 export const ACTUATOR_BASE_URL = actuatorBaseUrl;
 
+const IS_GITHUB_REPO_URL = (() => {
+  try {
+    const host = new URL(API_BASE_URL).hostname.toLowerCase();
+    return host === 'github.com' || host === 'www.github.com';
+  } catch {
+    return false;
+  }
+})();
+
+const GITHUB_URL_CONFIG_ERROR =
+  'Configuración inválida: VITE_API_BASE_URL apunta a un repositorio de GitHub en lugar del servidor desplegado. En Vercel, cámbiala a la URL de tu backend en Render (ej. https://spring-agy-backend-v1.onrender.com/api) y haz Redeploy.';
+
 export const apiClient = axios.create({
   baseURL: USE_VITE_DEV_PROXY ? '/api' : API_BASE_URL,
   withCredentials: true,
@@ -140,6 +152,9 @@ export function extractErrorMessage(error: unknown): string {
       return 'La solicitud tardó demasiado en responder. Inténtalo nuevamente.';
     }
     if (axiosErr.code === 'ERR_NETWORK' || axiosErr.message === 'Network Error') {
+      if (IS_GITHUB_REPO_URL) {
+        return GITHUB_URL_CONFIG_ERROR;
+      }
       return 'No se pudo conectar con el servidor. Verifica que el backend esté activo y accesible.';
     }
     return axiosErr.message || 'Error en la petición al servidor';
@@ -226,6 +241,12 @@ export const authApi = {
   },
 
   checkHealth: async (options?: { signal?: AbortSignal }): Promise<BackendHealth> => {
+    if (IS_GITHUB_REPO_URL) {
+      return {
+        status: 'DOWN',
+        detail: GITHUB_URL_CONFIG_ERROR,
+      };
+    }
     try {
       const res = await actuatorClient.get<BackendHealth>('/health', {
         signal: options?.signal,

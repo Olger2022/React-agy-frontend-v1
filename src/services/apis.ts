@@ -14,7 +14,7 @@ import type {
   UserDto,
 } from '../types';
 
-const KNOWN_GITHUB_BACKEND_FALLBACK_URL = 'https://spring-agy-backend-v1.onrender.com';
+const KNOWN_GITHUB_BACKEND_FALLBACK_URL = 'https://spring-agy-backend-v1-r66k.onrender.com';
 
 function resolveApiUrls(rawUrl: string | undefined): {
   backendBaseUrl: string;
@@ -106,7 +106,7 @@ export const ACTUATOR_BASE_URL = actuatorBaseUrl;
 const IS_GITHUB_REPO_URL = isInvalidGithubUrl;
 
 const GITHUB_URL_CONFIG_ERROR =
-  'Configuración inválida: VITE_API_BASE_URL apunta a un repositorio de GitHub en lugar del servidor desplegado. En Vercel, cámbiala a la URL de tu backend en Render (ej. https://spring-agy-backend-v1.onrender.com/api) y haz Redeploy.';
+  'Configuración inválida: VITE_API_BASE_URL apunta a un repositorio de GitHub en lugar del servidor desplegado. En Vercel, cámbiala a la URL de tu backend en Render (ej. https://spring-agy-backend-v1-r66k.onrender.com/api) y haz Redeploy.';
 
 export const apiClient = axios.create({
   baseURL: USE_VITE_DEV_PROXY ? '/api' : API_BASE_URL,

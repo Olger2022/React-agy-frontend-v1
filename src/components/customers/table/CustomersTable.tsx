@@ -97,7 +97,11 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
             <span className="tabular-nums">
               {NUMBER_FORMAT.format(totalElements)}{' '}
               {totalElements === 1 ? 'cliente' : 'clientes'}{' '}
-              {debouncedSearch ? 'encontrados' : 'en total'}
+              {debouncedSearch
+                ? totalElements === 1
+                  ? 'encontrado'
+                  : 'encontrados'
+                : 'en total'}
             </span>
           }
         />

@@ -80,12 +80,12 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 30000,
 });
 
 export const actuatorClient = axios.create({
   baseURL: USE_VITE_DEV_PROXY ? '/actuator' : ACTUATOR_BASE_URL,
-  timeout: 10000,
+  timeout: 30000,
 });
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -150,25 +150,79 @@ export function extractErrorMessage(error: unknown): string {
   return 'Ocurrió un error inesperado';
 }
 
+interface RawUserPayload {
+  id?: number | null;
+  name?: string | null;
+  email?: string | null;
+  roles?: string[] | string | null;
+}
+
+interface RawAuthPayload extends RawUserPayload {
+  message?: string;
+  user?: RawUserPayload;
+}
+
+function normalizeRoles(roles: string[] | string | null | undefined): string[] {
+  if (Array.isArray(roles)) {
+    return roles.map((r) => String(r).trim()).filter(Boolean);
+  }
+  if (typeof roles === 'string') {
+    return roles
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeUserDto(raw: RawUserPayload): UserDto {
+  const email = (raw.email ?? '').trim();
+  const fallbackName = email ? email.split('@')[0] : 'Usuario';
+  return {
+    id: raw.id ?? null,
+    name: (raw.name ?? '').trim() || fallbackName,
+    email,
+    roles: normalizeRoles(raw.roles),
+  };
+}
+
+function normalizeAuthResponse(raw: RawAuthPayload, defaultMessage: string): AuthResponse {
+  const rawUser = raw.user ?? raw;
+  return {
+    message: raw.message ?? defaultMessage,
+    user: normalizeUserDto(rawUser),
+  };
+}
+
+function isCorsRejection(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const rawData: unknown = err.response?.data;
+  return (
+    err.response?.status === 403 &&
+    typeof rawData === 'string' &&
+    rawData.toLowerCase().includes('cors')
+  );
+}
+
 export const authApi = {
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
-    const res = await apiClient.post<AuthResponse>('/auth/login', credentials);
-    return res.data;
+    const res = await apiClient.post<RawAuthPayload>('/auth/login', credentials);
+    return normalizeAuthResponse(res.data, 'Inicio de sesión exitoso');
   },
 
   register: async (payload: RegisterRequest): Promise<AuthResponse> => {
-    const res = await apiClient.post<AuthResponse>('/auth/register', payload);
-    return res.data;
+    const res = await apiClient.post<RawAuthPayload>('/auth/register', payload);
+    return normalizeAuthResponse(res.data, 'Cuenta creada exitosamente');
   },
 
   logout: async (): Promise<{ message: string }> => {
-    const res = await apiClient.post<{ message: string }>('/auth/logout');
-    return res.data;
+    const res = await apiClient.post<{ message?: string } | undefined>('/auth/logout');
+    return { message: res.data?.message ?? 'Sesión cerrada correctamente' };
   },
 
   getMe: async (): Promise<UserDto> => {
-    const res = await apiClient.get<UserDto>('/auth/me');
-    return res.data;
+    const res = await apiClient.get<RawUserPayload>('/auth/me');
+    return normalizeUserDto(res.data);
   },
 
   checkHealth: async (options?: { signal?: AbortSignal }): Promise<BackendHealth> => {
@@ -187,6 +241,31 @@ export const authApi = {
       if (axios.isCancel(err) || options?.signal?.aborted) {
         throw err;
       }
+
+      // Si /actuator/health está restringido (403 sin error CORS) o no expuesto (404),
+      // comprobamos conectividad real mediante /api/auth/me (200 o 401 confirman API en línea).
+      if (
+        axios.isAxiosError(err) &&
+        !isCorsRejection(err) &&
+        (err.response?.status === 403 || err.response?.status === 404)
+      ) {
+        try {
+          await apiClient.get('/auth/me', { signal: options?.signal });
+          return { status: 'UP' };
+        } catch (fallbackErr) {
+          if (axios.isCancel(fallbackErr) || options?.signal?.aborted) {
+            throw fallbackErr;
+          }
+          if (axios.isAxiosError(fallbackErr) && fallbackErr.response?.status === 401) {
+            return { status: 'UP' };
+          }
+          return {
+            status: 'DOWN',
+            detail: extractErrorMessage(fallbackErr),
+          };
+        }
+      }
+
       return {
         status: 'DOWN',
         detail: extractErrorMessage(err),

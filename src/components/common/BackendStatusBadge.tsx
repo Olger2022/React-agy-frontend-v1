@@ -10,6 +10,8 @@ interface BackendStatusBadgeProps {
 
 type HealthState = BackendHealth['status'] | 'CHECKING';
 
+const RETRY_DELAYS_MS = [5000, 10000, 15000];
+
 export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
   variant = 'pill',
   className = '',
@@ -29,11 +31,18 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
 
   const runHealthCheck = useCallback(
     (allowAutoRetry = false) => {
-      const execute = (shouldRetry: boolean) => {
+      const execute = (retryIndex: number) => {
         clearRetryTimer();
         controllerRef.current?.abort();
         const controller = new AbortController();
         controllerRef.current = controller;
+
+        const scheduleNextRetry = () => {
+          if (!allowAutoRetry || retryIndex >= RETRY_DELAYS_MS.length) return;
+          retryTimerRef.current = window.setTimeout(() => {
+            execute(retryIndex + 1);
+          }, RETRY_DELAYS_MS[retryIndex]);
+        };
 
         authApi
           .checkHealth({ signal: controller.signal })
@@ -44,10 +53,8 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
             setDetail(nextStatus === 'DOWN' ? (health.detail ?? null) : null);
             setLastChecked(new Date());
 
-            if (nextStatus === 'DOWN' && shouldRetry) {
-              retryTimerRef.current = window.setTimeout(() => {
-                execute(false);
-              }, 4000);
+            if (nextStatus === 'DOWN') {
+              scheduleNextRetry();
             }
           })
           .catch(() => {
@@ -55,16 +62,11 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
             setStatus('DOWN');
             setDetail('No se pudo verificar el estado del servidor.');
             setLastChecked(new Date());
-
-            if (shouldRetry) {
-              retryTimerRef.current = window.setTimeout(() => {
-                execute(false);
-              }, 4000);
-            }
+            scheduleNextRetry();
           });
       };
 
-      execute(allowAutoRetry);
+      execute(0);
     },
     [clearRetryTimer]
   );

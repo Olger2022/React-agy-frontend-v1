@@ -121,7 +121,11 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
               <span className="tabular-nums">
                 {NUMBER_FORMAT.format(totalElements)}{' '}
                 {totalElements === 1 ? 'factura' : 'facturas'}{' '}
-                {hasFilters ? 'encontradas' : 'en total'}
+                {hasFilters
+                  ? totalElements === 1
+                    ? 'encontrada'
+                    : 'encontradas'
+                  : 'en total'}
               </span>
             }
           />

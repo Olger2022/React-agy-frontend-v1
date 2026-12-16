@@ -81,13 +81,13 @@ export const DashboardPage: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-pulse"
+        className="max-w-5xl mx-auto py-12 sm:py-16 px-4 sm:px-6 lg:px-8 space-y-8 animate-pulse"
       >
-        <div className="h-44 rounded-3xl bg-slate-200/80 dark:bg-slate-800/80" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="h-32 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
-          <div className="h-32 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
-          <div className="h-32 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+        <div className="min-h-[340px] rounded-3xl bg-slate-200/80 dark:bg-slate-800/80" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 min-h-[168px]">
+          <div className="min-h-[156px] rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+          <div className="min-h-[156px] rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+          <div className="min-h-[156px] rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
         </div>
         <span className="sr-only">Verificando sesión…</span>
       </div>
@@ -97,7 +97,7 @@ export const DashboardPage: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="max-w-5xl mx-auto py-12 sm:py-16 px-4 sm:px-6 lg:px-8 space-y-8">
-        <Card className="relative overflow-hidden p-8 sm:p-12 text-center shadow-xl shadow-slate-900/5 dark:shadow-black/30">
+        <Card className="relative overflow-hidden min-h-[340px] p-8 sm:p-12 text-center shadow-xl shadow-slate-900/5 dark:shadow-black/30 flex flex-col justify-center">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-indigo-500/10 dark:bg-indigo-500/15 blur-3xl"
@@ -141,9 +141,9 @@ export const DashboardPage: React.FC = () => {
           </div>
         </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 min-h-[168px]">
           {LANDING_FEATURES.map(({ title, description, icon: Icon, accent }) => (
-            <Card key={title} className="p-6 space-y-3">
+            <Card key={title} className="p-6 space-y-3 min-h-[156px]">
               <div
                 aria-hidden="true"
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ring-1 ring-inset ${accent}`}

@@ -5,10 +5,8 @@ import { useAuthStore } from './stores/useAuthStore';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastContainer } from './components/common/ToastContainer';
 import { Navbar } from './components/layout/Navbar';
+import { DashboardPage } from './pages/DashboardPage';
 
-const DashboardPage = lazy(() =>
-  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
-);
 const CustomersPage = lazy(() =>
   import('./pages/CustomersPage').then((m) => ({ default: m.CustomersPage }))
 );
@@ -82,18 +80,18 @@ function AppLayout() {
         </ErrorBoundary>
       </main>
       {!isLoginRoute && (
-        <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 py-5 mt-12 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-200">
+        <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 py-5 mt-12 text-xs text-slate-600 dark:text-slate-300 transition-colors duration-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <span>
-                <strong translate="no" className="text-slate-700 dark:text-slate-200">
+                <strong translate="no" className="text-slate-800 dark:text-slate-100">
                   GestiónPro
                 </strong>{' '}
                 · Sistema de Administración Empresarial
               </span>
             </div>
-            <div className="text-slate-400 dark:text-slate-500 tabular-nums">
+            <div className="text-slate-600 dark:text-slate-300 tabular-nums">
               <span>© {CURRENT_YEAR} GestiónPro. Todos los derechos reservados.</span>
             </div>
           </div>

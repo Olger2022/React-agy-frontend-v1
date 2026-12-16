@@ -40,7 +40,8 @@ Aplicación frontend SPA empresarial (**GestiónPro**) desarrollada con **React 
 
 ```text
 src/
-├── api/          # Clientes Axios (apiClient, actuatorClient) y servicios (auth, customer, invoice, user)
+├── services/     # Capa API centralizada (apis.ts: apiClient, actuatorClient, extractErrorMessage, authApi, customerApi, invoiceApi, userApi)
+├── api/          # Re-exports de compatibilidad hacia src/services/apis.ts
 ├── stores/       # Stores Zustand: useAuthStore, useCustomerStore, useInvoiceStore, useUserStore, useThemeStore, useToastStore
 ├── schemas/      # Validación Zod (auth, customer, invoice, user) + helper validateWithZod()
 ├── hooks/        # usePaginatedCustomers, usePaginatedInvoices, useDialogAccessibility
@@ -125,3 +126,11 @@ También incluye `Dockerfile` multi-etapa (`node:22-alpine` → `nginx:1.27-alpi
 docker build --build-arg VITE_API_BASE_URL=http://localhost:8080/api -t react-agy-frontend-v1:latest .
 docker run -p 5173:80 react-agy-frontend-v1:latest
 ```
+
+---
+
+## Verificación E2E
+
+Los flujos críticos de la aplicación han sido verificados de extremo a extremo contra el backend local (`http://localhost:8080`) con **Chrome DevTools MCP**:
+- Validaciones cliente (Zod) y servidor (Spring Validation / errores `400` y `401`) en inicio de sesión, registro/creación de usuarios y formulario de clientes.
+- Autenticación con cookies `HttpOnly` (`admin@example.com`), creación de usuarios, alta/búsqueda/eliminación de clientes y comprobación de red/consola limpia.

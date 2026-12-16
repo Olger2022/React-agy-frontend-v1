@@ -147,6 +147,7 @@ El proyecto incluye skills locales en `.agents/skills/` (registrados en `skills-
 
 ## 6. Lista de Verificación tras Realizar Cambios
 
-1. Verificar consistencia de DTOs y endpoints entre `src/types/index.ts`, `src/schemas/` y `src/api/`.
+1. Verificar consistencia de DTOs y endpoints entre `src/types/index.ts`, `src/schemas/` y `src/services/apis.ts` (y sus re-exports en `src/api/`).
 2. Ejecutar `npm run lint` y corregir errores de `oxlint`.
 3. Ejecutar `npm run build` (`tsc -b && vite build`) y confirmar compilación limpia sin errores de tipos.
+4. Para pruebas E2E en navegador real (formularios, validaciones Zod/backend, cookies `HttpOnly`, red y consola), utilizar **Chrome DevTools MCP** conectado a Chrome en modo depuración (`http://127.0.0.1:9222`) con backend (`8080`) y frontend (`5173`) activos.

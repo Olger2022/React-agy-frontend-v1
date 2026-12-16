@@ -68,7 +68,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (!silent) {
           set({ checkingSession: true });
         }
-        const currentUser = await authApi.getMe();
+        const currentUser = await authApi.getSession();
+        if (!currentUser) {
+          if (get().isAuthenticated) {
+            resetDomainStores();
+          }
+          set(getDerivedAuthState(null));
+          return null;
+        }
         const prevIsAdmin = get().isAdmin;
         const nextDerived = getDerivedAuthState(currentUser);
         if (prevIsAdmin && !nextDerived.isAdmin) {

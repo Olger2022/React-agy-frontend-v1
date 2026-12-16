@@ -141,6 +141,7 @@ apiClient.interceptors.response.use(
       const isAuthProbe =
         requestUrl.includes('/auth/login') ||
         requestUrl.includes('/auth/register') ||
+        requestUrl.includes('/auth/session') ||
         requestUrl.includes('/auth/me') ||
         requestUrl.includes('/auth/logout');
       if (!isAuthProbe) {
@@ -204,6 +205,11 @@ interface RawAuthPayload extends RawUserPayload {
   user?: RawUserPayload;
 }
 
+interface RawSessionPayload {
+  authenticated?: boolean;
+  user?: RawUserPayload | null;
+}
+
 function normalizeRoles(roles: string[] | string | null | undefined): string[] {
   if (Array.isArray(roles)) {
     return roles.map((r) => String(r).trim()).filter(Boolean);
@@ -262,6 +268,26 @@ export const authApi = {
     return { message: res.data?.message ?? 'Sesión cerrada correctamente' };
   },
 
+  getSession: async (): Promise<UserDto | null> => {
+    try {
+      const res = await apiClient.get<RawSessionPayload>('/auth/session');
+      if (res.data?.authenticated && res.data.user) {
+        return normalizeUserDto(res.data.user);
+      }
+      return null;
+    } catch (err) {
+      // Compatibilidad temporal si el backend aún no expone /api/auth/session
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        try {
+          return await authApi.getMe();
+        } catch {
+          return null;
+        }
+      }
+      throw err;
+    }
+  },
+
   getMe: async (): Promise<UserDto> => {
     const res = await apiClient.get<RawUserPayload>('/auth/me');
     return normalizeUserDto(res.data);
@@ -291,14 +317,14 @@ export const authApi = {
       }
 
       // Si /actuator/health está restringido (403 sin error CORS) o no expuesto (404),
-      // comprobamos conectividad real mediante /api/auth/me (200 o 401 confirman API en línea).
+      // comprobamos conectividad real mediante /api/auth/session (200 confirma API en línea sin 401).
       if (
         axios.isAxiosError(err) &&
         !isCorsRejection(err) &&
         (err.response?.status === 403 || err.response?.status === 404)
       ) {
         try {
-          await apiClient.get('/auth/me', { signal: options?.signal });
+          await apiClient.get('/auth/session', { signal: options?.signal });
           return { status: 'UP' };
         } catch (fallbackErr) {
           if (axios.isCancel(fallbackErr) || options?.signal?.aborted) {

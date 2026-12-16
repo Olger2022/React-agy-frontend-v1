@@ -76,6 +76,11 @@ export interface AuthResponse {
   user: UserDto;
 }
 
+export interface SessionResponse {
+  authenticated: boolean;
+  user: UserDto | null;
+}
+
 export interface ApiErrorResponse {
   timestamp?: string;
   status?: number;

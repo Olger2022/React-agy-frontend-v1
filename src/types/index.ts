@@ -87,5 +87,6 @@ export interface ApiErrorResponse {
 
 export interface BackendHealth {
   status: 'UP' | 'DOWN' | 'UNKNOWN';
+  detail?: string;
   components?: Record<string, { status: string; details?: unknown }>;
 }

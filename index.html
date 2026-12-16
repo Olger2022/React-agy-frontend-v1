@@ -7,7 +7,12 @@
     <title>GestiónPro | Gestión de Clientes, Facturación y Usuarios</title>
     <script>
       (function () {
-        var saved = localStorage.getItem('theme');
+        var saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch (e) {
+          saved = null;
+        }
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var isDark = saved === 'dark' || (!saved && prefersDark);
         if (isDark) {

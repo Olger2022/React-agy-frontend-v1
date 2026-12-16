@@ -15,38 +15,80 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
   className = '',
 }) => {
   const [status, setStatus] = useState<HealthState>('CHECKING');
+  const [detail, setDetail] = useState<string | null>(null);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
 
-  const runHealthCheck = useCallback(() => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-
-    authApi
-      .checkHealth({ signal: controller.signal })
-      .then((health) => {
-        if (controller.signal.aborted) return;
-        setStatus(health.status === 'UP' ? 'UP' : 'DOWN');
-        setLastChecked(new Date());
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setStatus('DOWN');
-        setLastChecked(new Date());
-      });
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
   }, []);
 
+  const runHealthCheck = useCallback(
+    (allowAutoRetry = false) => {
+      const execute = (shouldRetry: boolean) => {
+        clearRetryTimer();
+        controllerRef.current?.abort();
+        const controller = new AbortController();
+        controllerRef.current = controller;
+
+        authApi
+          .checkHealth({ signal: controller.signal })
+          .then((health) => {
+            if (controller.signal.aborted) return;
+            const nextStatus: HealthState = health.status === 'UP' ? 'UP' : 'DOWN';
+            setStatus(nextStatus);
+            setDetail(nextStatus === 'DOWN' ? (health.detail ?? null) : null);
+            setLastChecked(new Date());
+
+            if (nextStatus === 'DOWN' && shouldRetry) {
+              retryTimerRef.current = window.setTimeout(() => {
+                execute(false);
+              }, 4000);
+            }
+          })
+          .catch(() => {
+            if (controller.signal.aborted) return;
+            setStatus('DOWN');
+            setDetail('No se pudo verificar el estado del servidor.');
+            setLastChecked(new Date());
+
+            if (shouldRetry) {
+              retryTimerRef.current = window.setTimeout(() => {
+                execute(false);
+              }, 4000);
+            }
+          });
+      };
+
+      execute(allowAutoRetry);
+    },
+    [clearRetryTimer]
+  );
+
   useEffect(() => {
-    runHealthCheck();
+    runHealthCheck(true);
+
+    const handleOnline = () => {
+      setStatus('CHECKING');
+      runHealthCheck(false);
+    };
+
+    window.addEventListener('online', handleOnline);
     return () => {
+      window.removeEventListener('online', handleOnline);
+      clearRetryTimer();
       controllerRef.current?.abort();
     };
-  }, [runHealthCheck]);
+  }, [runHealthCheck, clearRetryTimer]);
 
   const handleRecheck = () => {
     setStatus('CHECKING');
-    runHealthCheck();
+    setDetail(null);
+    runHealthCheck(false);
   };
 
   const isChecking = status === 'CHECKING';
@@ -61,6 +103,14 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
   const formattedTime = lastChecked
     ? lastChecked.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : null;
+
+  const statusTooltip = detail
+    ? formattedTime
+      ? `${detail} (Última verificación: ${formattedTime})`
+      : detail
+    : formattedTime
+      ? `Última verificación: ${formattedTime}`
+      : undefined;
 
   const badgeTone = isChecking
     ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -87,7 +137,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
         </span>
         <div className="flex items-center gap-2">
           <span
-            title={formattedTime ? `Última verificación: ${formattedTime}` : undefined}
+            title={statusTooltip}
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeTone}`}
           >
             <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
@@ -98,7 +148,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
             onClick={handleRecheck}
             disabled={isChecking}
             aria-label="Verificar conexión con el servidor"
-            title="Volver a verificar estado del backend"
+            title={detail ? `${detail}. Clic para reintentar` : 'Volver a verificar estado del backend'}
             className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 cursor-pointer"
           >
             <RefreshCw
@@ -115,6 +165,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
     <div
       role="status"
       aria-live="polite"
+      title={statusTooltip}
       className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold border ${badgeTone} ${className}`}
     >
       {isChecking ? (
@@ -130,10 +181,19 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
         onClick={handleRecheck}
         disabled={isChecking}
         aria-label="Reintentar verificación del backend"
-        title={formattedTime ? `Verificado a las ${formattedTime}. Clic para actualizar` : 'Verificar ahora'}
+        title={
+          detail
+            ? `${detail}. Clic para reintentar`
+            : formattedTime
+              ? `Verificado a las ${formattedTime}. Clic para actualizar`
+              : 'Verificar ahora'
+        }
         className="ml-0.5 p-0.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 cursor-pointer"
       >
-        <RefreshCw className="w-2.5 h-2.5" aria-hidden="true" />
+        <RefreshCw
+          className={`w-2.5 h-2.5 ${isChecking ? 'animate-spin' : ''}`}
+          aria-hidden="true"
+        />
       </button>
     </div>
   );

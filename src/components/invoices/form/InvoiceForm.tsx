@@ -84,6 +84,22 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({
       invoiceNumberRef.current?.focus();
     } else if (nextErrors.description) {
       descriptionRef.current?.focus();
+    } else {
+      for (let i = 0; i < items.length; i++) {
+        const key = items[i].key;
+        if (nextErrors[`items.${i}.description`]) {
+          document.getElementById(`item-desc-${key}`)?.focus();
+          return;
+        }
+        if (nextErrors[`items.${i}.quantity`]) {
+          document.getElementById(`item-qty-${key}`)?.focus();
+          return;
+        }
+        if (nextErrors[`items.${i}.unitPrice`]) {
+          document.getElementById(`item-price-${key}`)?.focus();
+          return;
+        }
+      }
     }
   };
 

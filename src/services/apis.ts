@@ -26,6 +26,15 @@ function resolveApiUrls(rawUrl: string | undefined): {
     );
   }
 
+  if (trimmed.startsWith('/')) {
+    const backendBasePath = trimmed.replace(/\/api$/i, '').replace(/\/+$/, '');
+    return {
+      backendBaseUrl: backendBasePath,
+      apiBaseUrl: `${backendBasePath}/api`,
+      actuatorBaseUrl: `${backendBasePath}/actuator`,
+    };
+  }
+
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(trimmed);
@@ -57,22 +66,26 @@ const { backendBaseUrl, apiBaseUrl, actuatorBaseUrl } = resolveApiUrls(
   import.meta.env.VITE_API_BASE_URL
 );
 
+// En desarrollo usamos el proxy same-origin de Vite (/api y /actuator -> VITE_API_BASE_URL)
+// para evitar errores CORS (ej. 127.0.0.1 vs localhost u otro puerto) y preservar cookies HttpOnly.
+const USE_VITE_DEV_PROXY = import.meta.env.DEV;
+
 export const BACKEND_BASE_URL = backendBaseUrl;
 export const API_BASE_URL = apiBaseUrl;
 export const ACTUATOR_BASE_URL = actuatorBaseUrl;
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: USE_VITE_DEV_PROXY ? '/api' : API_BASE_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 15000,
 });
 
 export const actuatorClient = axios.create({
-  baseURL: ACTUATOR_BASE_URL,
-  timeout: 5000,
+  baseURL: USE_VITE_DEV_PROXY ? '/actuator' : ACTUATOR_BASE_URL,
+  timeout: 10000,
 });
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -117,13 +130,17 @@ export function extractErrorMessage(error: unknown): string {
       return `${axiosErr.response.data.error} (${axiosErr.response.status})`;
     }
     if (axiosErr.response?.status === 403 && !axiosErr.response?.data?.message) {
+      const rawData: unknown = axiosErr.response?.data;
+      if (typeof rawData === 'string' && rawData.toLowerCase().includes('cors')) {
+        return 'Solicitud bloqueada por política CORS del backend. Verifica CORS_ALLOWED_ORIGINS y VITE_API_BASE_URL.';
+      }
       return 'No tienes permisos suficientes para realizar esta acción.';
     }
     if (axiosErr.code === 'ECONNABORTED') {
       return 'La solicitud tardó demasiado en responder. Inténtalo nuevamente.';
     }
-    if (axiosErr.message === 'Network Error') {
-      return 'No se pudo conectar con el servidor. Verifica que el servicio esté activo e inténtalo nuevamente.';
+    if (axiosErr.code === 'ERR_NETWORK' || axiosErr.message === 'Network Error') {
+      return 'No se pudo conectar con el servidor. Verifica que el backend esté activo y accesible.';
     }
     return axiosErr.message || 'Error en la petición al servidor';
   }
@@ -159,12 +176,21 @@ export const authApi = {
       const res = await actuatorClient.get<BackendHealth>('/health', {
         signal: options?.signal,
       });
-      return res.data;
+      if (res.data && typeof res.data === 'object' && 'status' in res.data) {
+        return res.data;
+      }
+      return {
+        status: 'DOWN',
+        detail: 'Respuesta inesperada del endpoint /actuator/health.',
+      };
     } catch (err) {
-      if (options?.signal?.aborted) {
+      if (axios.isCancel(err) || options?.signal?.aborted) {
         throw err;
       }
-      return { status: 'DOWN' };
+      return {
+        status: 'DOWN',
+        detail: extractErrorMessage(err),
+      };
     }
   },
 };

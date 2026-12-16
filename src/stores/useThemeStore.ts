@@ -11,9 +11,13 @@ interface ThemeState {
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
-  const saved = localStorage.getItem('theme');
-  if (saved === 'dark' || saved === 'light') {
-    return saved;
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access restrictions (private mode / sandboxed iframe)
   }
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'

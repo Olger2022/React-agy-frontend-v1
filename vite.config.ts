@@ -35,6 +35,21 @@ export default defineConfig(({ mode }) => {
     ''
   )
 
+  const proxyConfig = {
+    '/api': {
+      target: proxyTarget,
+      changeOrigin: true,
+      secure: false,
+      cookieDomainRewrite: '',
+    },
+    '/actuator': {
+      target: proxyTarget,
+      changeOrigin: true,
+      secure: false,
+      cookieDomainRewrite: '',
+    },
+  }
+
   return {
     plugins: [
       react(),
@@ -42,18 +57,10 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       port: 5173,
-      proxy: {
-        '/api': {
-          target: proxyTarget,
-          changeOrigin: true,
-          secure: false,
-        },
-        '/actuator': {
-          target: proxyTarget,
-          changeOrigin: true,
-          secure: false,
-        },
-      },
+      proxy: proxyConfig,
+    },
+    preview: {
+      proxy: proxyConfig,
     },
   }
 })

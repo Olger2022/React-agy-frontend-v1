@@ -14,10 +14,13 @@ import type {
   UserDto,
 } from '../types';
 
+const KNOWN_GITHUB_BACKEND_FALLBACK_URL = 'https://spring-agy-backend-v1.onrender.com';
+
 function resolveApiUrls(rawUrl: string | undefined): {
   backendBaseUrl: string;
   apiBaseUrl: string;
   actuatorBaseUrl: string;
+  isInvalidGithubUrl: boolean;
 } {
   const trimmed = (rawUrl ?? '').trim().replace(/\/+$/, '');
   if (!trimmed) {
@@ -32,6 +35,7 @@ function resolveApiUrls(rawUrl: string | undefined): {
       backendBaseUrl: backendBasePath,
       apiBaseUrl: `${backendBasePath}/api`,
       actuatorBaseUrl: `${backendBasePath}/actuator`,
+      isInvalidGithubUrl: false,
     };
   }
 
@@ -50,6 +54,30 @@ function resolveApiUrls(rawUrl: string | undefined): {
     );
   }
 
+  const host = parsedUrl.hostname.toLowerCase();
+  if (host === 'github.com' || host === 'www.github.com') {
+    if (parsedUrl.pathname.toLowerCase().includes('/spring-agy-backend-v1')) {
+      if (typeof console !== 'undefined') {
+        console.warn(
+          `[GestiónPro] VITE_API_BASE_URL apunta a GitHub ("${trimmed}"). Redirigiendo automáticamente a ${KNOWN_GITHUB_BACKEND_FALLBACK_URL}. Actualiza VITE_API_BASE_URL en Vercel a ${KNOWN_GITHUB_BACKEND_FALLBACK_URL}/api.`
+        );
+      }
+      return {
+        backendBaseUrl: KNOWN_GITHUB_BACKEND_FALLBACK_URL,
+        apiBaseUrl: `${KNOWN_GITHUB_BACKEND_FALLBACK_URL}/api`,
+        actuatorBaseUrl: `${KNOWN_GITHUB_BACKEND_FALLBACK_URL}/actuator`,
+        isInvalidGithubUrl: false,
+      };
+    }
+
+    return {
+      backendBaseUrl: `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/api$/i, '').replace(/\/+$/, '')}`,
+      apiBaseUrl: `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/api$/i, '').replace(/\/+$/, '')}/api`,
+      actuatorBaseUrl: `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/api$/i, '').replace(/\/+$/, '')}/actuator`,
+      isInvalidGithubUrl: true,
+    };
+  }
+
   const backendBasePath = parsedUrl.pathname.replace(/\/api$/i, '').replace(/\/+$/, '');
   const backendBaseUrl = `${parsedUrl.origin}${backendBasePath}`;
   const apiBaseUrl = `${backendBaseUrl}/api`;
@@ -59,10 +87,11 @@ function resolveApiUrls(rawUrl: string | undefined): {
     backendBaseUrl,
     apiBaseUrl,
     actuatorBaseUrl,
+    isInvalidGithubUrl: false,
   };
 }
 
-const { backendBaseUrl, apiBaseUrl, actuatorBaseUrl } = resolveApiUrls(
+const { backendBaseUrl, apiBaseUrl, actuatorBaseUrl, isInvalidGithubUrl } = resolveApiUrls(
   import.meta.env.VITE_API_BASE_URL
 );
 
@@ -74,14 +103,7 @@ export const BACKEND_BASE_URL = backendBaseUrl;
 export const API_BASE_URL = apiBaseUrl;
 export const ACTUATOR_BASE_URL = actuatorBaseUrl;
 
-const IS_GITHUB_REPO_URL = (() => {
-  try {
-    const host = new URL(API_BASE_URL).hostname.toLowerCase();
-    return host === 'github.com' || host === 'www.github.com';
-  } catch {
-    return false;
-  }
-})();
+const IS_GITHUB_REPO_URL = isInvalidGithubUrl;
 
 const GITHUB_URL_CONFIG_ERROR =
   'Configuración inválida: VITE_API_BASE_URL apunta a un repositorio de GitHub en lugar del servidor desplegado. En Vercel, cámbiala a la URL de tu backend en Render (ej. https://spring-agy-backend-v1.onrender.com/api) y haz Redeploy.';
@@ -92,13 +114,18 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000,
+  timeout: 45000,
 });
 
 export const actuatorClient = axios.create({
   baseURL: USE_VITE_DEV_PROXY ? '/actuator' : ACTUATOR_BASE_URL,
-  timeout: 30000,
+  timeout: 60000,
 });
+
+if (IS_GITHUB_REPO_URL) {
+  apiClient.interceptors.request.use(() => Promise.reject(new Error(GITHUB_URL_CONFIG_ERROR)));
+  actuatorClient.interceptors.request.use(() => Promise.reject(new Error(GITHUB_URL_CONFIG_ERROR)));
+}
 
 let unauthorizedHandler: (() => void) | null = null;
 

@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
 
   if (!rawApiBaseUrl) {
     throw new Error(
-      'Falta la variable de entorno obligatoria VITE_API_BASE_URL. Configúrala en el archivo .env (por ejemplo: VITE_API_BASE_URL=http://localhost:8080/api).'
+      'Falta la variable de entorno obligatoria VITE_API_BASE_URL. Configúrala en el archivo .env (por ejemplo: VITE_API_BASE_URL=http://localhost:8080/api o http://localhost:8080).'
     )
   }
 
@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
     parsedApiUrl = new URL(rawApiBaseUrl)
   } catch {
     throw new Error(
-      `La variable de entorno VITE_API_BASE_URL tiene un formato inválido ("${rawApiBaseUrl}"). Debe ser una URL completa (por ejemplo: http://localhost:8080/api).`
+      `La variable de entorno VITE_API_BASE_URL tiene un formato inválido ("${rawApiBaseUrl}"). Debe ser una URL completa (por ejemplo: http://localhost:8080/api o http://localhost:8080).`
     )
   }
 
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
     )
   }
 
-  const proxyTarget = `${parsedApiUrl.origin}${parsedApiUrl.pathname.replace(/\/api$/, '')}`.replace(
+  const proxyTarget = `${parsedApiUrl.origin}${parsedApiUrl.pathname.replace(/\/api$/i, '')}`.replace(
     /\/+$/,
     ''
   )

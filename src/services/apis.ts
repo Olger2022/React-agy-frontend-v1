@@ -15,13 +15,14 @@ import type {
 } from '../types';
 
 function resolveApiUrls(rawUrl: string | undefined): {
+  backendBaseUrl: string;
   apiBaseUrl: string;
   actuatorBaseUrl: string;
 } {
   const trimmed = (rawUrl ?? '').trim().replace(/\/+$/, '');
   if (!trimmed) {
     throw new Error(
-      'Falta la variable de entorno obligatoria VITE_API_BASE_URL. Configúrala en el archivo .env (por ejemplo: VITE_API_BASE_URL=http://localhost:8080/api).'
+      'Falta la variable de entorno obligatoria VITE_API_BASE_URL. Configúrala en el archivo .env (por ejemplo: VITE_API_BASE_URL=http://localhost:8080/api o http://localhost:8080).'
     );
   }
 
@@ -30,7 +31,7 @@ function resolveApiUrls(rawUrl: string | undefined): {
     parsedUrl = new URL(trimmed);
   } catch {
     throw new Error(
-      `La variable de entorno VITE_API_BASE_URL tiene un formato inválido ("${trimmed}"). Debe ser una URL completa (por ejemplo: http://localhost:8080/api).`
+      `La variable de entorno VITE_API_BASE_URL tiene un formato inválido ("${trimmed}"). Debe ser una URL completa (por ejemplo: http://localhost:8080/api o http://localhost:8080).`
     );
   }
 
@@ -40,17 +41,23 @@ function resolveApiUrls(rawUrl: string | undefined): {
     );
   }
 
-  const backendBasePath = parsedUrl.pathname.replace(/\/api$/, '').replace(/\/+$/, '');
-  const actuatorBaseUrl = `${parsedUrl.origin}${backendBasePath}/actuator`;
+  const backendBasePath = parsedUrl.pathname.replace(/\/api$/i, '').replace(/\/+$/, '');
+  const backendBaseUrl = `${parsedUrl.origin}${backendBasePath}`;
+  const apiBaseUrl = `${backendBaseUrl}/api`;
+  const actuatorBaseUrl = `${backendBaseUrl}/actuator`;
 
   return {
-    apiBaseUrl: trimmed,
+    backendBaseUrl,
+    apiBaseUrl,
     actuatorBaseUrl,
   };
 }
 
-const { apiBaseUrl, actuatorBaseUrl } = resolveApiUrls(import.meta.env.VITE_API_BASE_URL);
+const { backendBaseUrl, apiBaseUrl, actuatorBaseUrl } = resolveApiUrls(
+  import.meta.env.VITE_API_BASE_URL
+);
 
+export const BACKEND_BASE_URL = backendBaseUrl;
 export const API_BASE_URL = apiBaseUrl;
 export const ACTUATOR_BASE_URL = actuatorBaseUrl;
 

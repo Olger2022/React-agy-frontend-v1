@@ -65,20 +65,20 @@ cd ../3-spring-api
 
 ### 2. Configurar Variables de Entorno e Iniciar el Frontend (`React-agy-frontend-v1`)
 
-Copia `.env.example` a `.env` (o edita `.env`) y define la URL base obligatoria de la API del backend (incluyendo `/api`):
+Copia `.env.example` a `.env` (o edita `.env`) y define la URL base obligatoria del backend (admite con o sin sufijo `/api`):
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-> `VITE_API_BASE_URL` es obligatoria: si no está definida o no tiene un formato de URL válido, la aplicación y Vite lanzarán un error explícito al iniciar.
+> `VITE_API_BASE_URL` es obligatoria: si no está definida o no tiene un formato de URL válido, la aplicación y Vite lanzarán un error explícito al iniciar. Si se indica solo el origen (por ejemplo `http://localhost:8080`), el cliente normaliza automáticamente `BACKEND_BASE_URL`, `API_BASE_URL` (`/api`) y `ACTUATOR_BASE_URL` (`/actuator`).
 
 ```bash
 npm install
 npm run dev
 ```
 
-Disponible en `http://localhost:5173`. `apiClient` usa directamente `VITE_API_BASE_URL`, `actuatorClient` deriva `<origen>/actuator` a partir de esa misma URL y el proxy de Vite apunta al mismo origen del backend.
+Disponible en `http://localhost:5173`. `apiClient` utiliza `API_BASE_URL` (`<backend>/api`), `actuatorClient` utiliza `ACTUATOR_BASE_URL` (`<backend>/actuator`) y el proxy de Vite apunta al mismo origen del backend.
 
 ---
 

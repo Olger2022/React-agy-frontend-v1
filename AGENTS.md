@@ -31,9 +31,10 @@ Ejecutar desde la raíz de `4-react-app`:
 | `npm run preview` | Previsualiza localmente el build de producción |
 
 ### Variables de Entorno (`.env`) y Proxy de Desarrollo (`vite.config.ts`)
-- **`VITE_API_BASE_URL`** (`.env`, plantilla en `.env.example`, tipada en `src/vite-env.d.ts`): **obligatoria**; URL base completa de la API del backend incluyendo `/api` (ej. `http://localhost:8080/api`). Si falta o tiene formato inválido, se lanza un error explícito al iniciar.
-  - `apiClient` usa directamente `VITE_API_BASE_URL` (sin barra final).
-  - `actuatorClient` deriva `<origen>/actuator` a partir de `VITE_API_BASE_URL` (eliminando el sufijo `/api`).
+- **`VITE_API_BASE_URL`** (`.env`, plantilla en `.env.example`, tipada en `src/vite-env.d.ts`): **obligatoria**; URL base del backend (admite con o sin `/api`, ej. `http://localhost:8080/api` o `http://localhost:8080`). Si falta o tiene formato inválido, se lanza un error explícito al iniciar.
+  - `BACKEND_BASE_URL` normaliza el origen del backend (sin `/api` ni barra final).
+  - `apiClient` usa `API_BASE_URL` (`<BACKEND_BASE_URL>/api`).
+  - `actuatorClient` usa `ACTUATOR_BASE_URL` (`<BACKEND_BASE_URL>/actuator`).
 - Proxy de desarrollo (`vite.config.ts`):
   - `/api` y `/actuator` → origen derivado de `VITE_API_BASE_URL` (obligatoria).
 - Despliegue (**Vercel** y **Docker**):

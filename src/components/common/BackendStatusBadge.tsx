@@ -21,6 +21,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const retryTimerRef = useRef<number | null>(null);
+  const statusRef = useRef<HealthState>('CHECKING');
 
   const clearRetryTimer = useCallback(() => {
     if (retryTimerRef.current !== null) {
@@ -49,6 +50,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
           .then((health) => {
             if (controller.signal.aborted) return;
             const nextStatus: HealthState = health.status === 'UP' ? 'UP' : 'DOWN';
+            statusRef.current = nextStatus;
             setStatus(nextStatus);
             setDetail(nextStatus === 'DOWN' ? (health.detail ?? null) : null);
             setLastChecked(new Date());
@@ -59,6 +61,7 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
           })
           .catch(() => {
             if (controller.signal.aborted) return;
+            statusRef.current = 'DOWN';
             setStatus('DOWN');
             setDetail('No se pudo verificar el estado del servidor.');
             setLastChecked(new Date());
@@ -75,19 +78,31 @@ export const BackendStatusBadge: React.FC<BackendStatusBadgeProps> = ({
     runHealthCheck(true);
 
     const handleOnline = () => {
+      statusRef.current = 'CHECKING';
       setStatus('CHECKING');
-      runHealthCheck(false);
+      runHealthCheck(true);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && statusRef.current === 'DOWN') {
+        statusRef.current = 'CHECKING';
+        setStatus('CHECKING');
+        runHealthCheck(false);
+      }
     };
 
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       clearRetryTimer();
       controllerRef.current?.abort();
     };
   }, [runHealthCheck, clearRetryTimer]);
 
   const handleRecheck = () => {
+    statusRef.current = 'CHECKING';
     setStatus('CHECKING');
     setDetail(null);
     runHealthCheck(false);

@@ -56,10 +56,13 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
     ],
     server: {
+      host: 'localhost',
       port: 5173,
       proxy: proxyConfig,
     },
     preview: {
+      host: 'localhost',
+      port: 5173,
       proxy: proxyConfig,
     },
   }

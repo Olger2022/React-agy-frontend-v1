@@ -13,7 +13,10 @@ const userBaseSchema = z.object({
     .string()
     .trim()
     .min(1, 'El correo electrónico es obligatorio')
-    .email('Debe ingresar un correo electrónico válido'),
+    .email({
+      pattern: z.regexes.unicodeEmail,
+      message: 'Debe ingresar un correo electrónico válido',
+    }),
   roles: z
     .array(z.string())
     .min(1, 'Debes seleccionar un rol para el usuario'),

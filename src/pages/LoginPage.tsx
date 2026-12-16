@@ -5,6 +5,7 @@ import { LoginForm, type LoginFormHandle } from '../components/auth/LoginForm';
 import { RegisterForm } from '../components/auth/RegisterForm';
 import { TestAccountsCard } from '../components/auth/TestAccountsCard';
 import { AlertBanner } from '../components/common/AlertBanner';
+import { BackendStatusBadge } from '../components/common/BackendStatusBadge';
 import { ThemeToggle } from '../components/common/ThemeToggle';
 import type { LoginFormValues } from '../schemas/auth.schema';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -120,7 +121,10 @@ export const LoginPage: React.FC = () => {
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Volver al inicio</span>
         </NavLink>
-        <ThemeToggle />
+        <div className="flex items-center gap-2.5">
+          <BackendStatusBadge variant="pill" />
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-900/10 dark:shadow-black/50 border border-slate-200/80 dark:border-slate-800 ring-1 ring-black/5 dark:ring-white/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12">

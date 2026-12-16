@@ -16,7 +16,10 @@ export const customerSchema = z.object({
     .string()
     .trim()
     .min(1, 'El correo electrónico es obligatorio')
-    .email('Debe ingresar un email válido'),
+    .email({
+      pattern: z.regexes.unicodeEmail,
+      message: 'Debe ingresar un email válido',
+    }),
   phone: z
     .string()
     .trim()

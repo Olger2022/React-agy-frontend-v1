@@ -90,7 +90,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     } catch (err) {
       if (axios.isCancel(err) || get().requestId !== currentRequestId) return;
       const msg = extractErrorMessage(err);
-      set({ error: msg });
+      set((state) => ({
+        pageData: createEmptyPage(state.pageSize),
+        error: msg,
+      }));
       useToastStore
         .getState()
         .showToast(msg, 'error', 'Error al cargar clientes');

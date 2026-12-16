@@ -135,7 +135,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 <span
                   key={`ellipsis-${idx}`}
                   aria-hidden="true"
-                  className="px-2 py-1 text-slate-400 dark:text-slate-500 select-none font-mono text-xs"
+                  className="px-2 py-1 text-slate-600 dark:text-slate-300 select-none font-mono text-xs"
                 >
                   …
                 </span>

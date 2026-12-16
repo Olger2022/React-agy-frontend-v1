@@ -1,6 +1,7 @@
 # React-agy-frontend-v1 (`4-react-app` — GestiónPro)
 
-> **Backend asociado:** [Spring-agy-backend-v1](https://github.com/Olger2022/Spring-agy-backend-v1) (`3-spring-api` — Spring Boot 4.1 + PostgreSQL en Supabase)
+> **Backend asociado:** [Spring-agy-backend-v1](https://github.com/Olger2022/Spring-agy-backend-v1) (`3-spring-api` — Spring Boot 4.1 + PostgreSQL en Supabase · Producción Render: `https://spring-agy-backend-v1-r66k.onrender.com`)
+> **Frontend en producción (Vercel):** `https://factura-nine-vert.vercel.app`
 
 ## Descripción y Resumen
 
@@ -109,13 +110,13 @@ El repositorio incluye `vercel.json` preconfigurado para Vite + React Router SPA
 1. Importa el repositorio `React-agy-frontend-v1` en Vercel.
 2. En **Project Settings → Environment Variables**, agrega:
    ```env
-   VITE_API_BASE_URL=https://<tu-backend-docker>/api
+   VITE_API_BASE_URL=https://spring-agy-backend-v1-r66k.onrender.com/api
    ```
-3. En el backend Docker (`3-spring-api`), habilita cookies cross-site y CORS para tu dominio de Vercel:
+3. En el backend Docker/Render (`3-spring-api`, preconfigurado en `render.yaml`), habilita cookies cross-site (`Partitioned`) y CORS para tu dominio de Vercel:
    ```env
    JWT_COOKIE_SECURE=true
    JWT_COOKIE_SAME_SITE=None
-   CORS_ALLOWED_ORIGINS=https://<tu-app>.vercel.app,https://<tu-app>-*.vercel.app
+   CORS_ALLOWED_ORIGINS=https://factura-nine-vert.vercel.app,https://factura-*.vercel.app,http://localhost:5173
    ```
 
 ### Docker

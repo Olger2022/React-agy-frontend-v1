@@ -4,8 +4,8 @@
 
 **GestiónPro (`4-react-app`)** es una aplicación frontend SPA conectada a una API REST en **Spring Boot** (`../3-spring-api` en `http://localhost:8080`) mediante cookies `HttpOnly` (`withCredentials: true`), con soporte de roles (`ROLE_ADMIN`, `ROLE_USER`), facturación, paginación y tema claro/oscuro.
 
-- **Repositorio Frontend**: `https://github.com/Olger2022/React-agy-frontend-v1`
-- **Repositorio Backend**: `https://github.com/Olger2022/Spring-agy-backend-v1` (`../3-spring-api`)
+- **Repositorio Frontend**: `https://github.com/Olger2022/React-agy-frontend-v1` (Producción Vercel: `https://factura-nine-vert.vercel.app`)
+- **Repositorio Backend**: `https://github.com/Olger2022/Spring-agy-backend-v1` (`../3-spring-api` · Producción Render: `https://spring-agy-backend-v1-r66k.onrender.com`)
 
 ### Stack Tecnológico (`package.json`)
 - **UI y Framework**: **React `^19.3.1`** (`19.3.1` instalada en `package-lock.json`) y `react-dom` `^19.3.1`
@@ -38,7 +38,8 @@ Ejecutar desde la raíz de `4-react-app`:
 - Proxy de desarrollo (`vite.config.ts`):
   - `/api` y `/actuator` → origen derivado de `VITE_API_BASE_URL` (obligatoria).
 - Despliegue (**Vercel** y **Docker**):
-  - `vercel.json`: preset Vite, rewrite SPA `/(.*) -> /index.html` y cabeceras de seguridad/caché. Configurar `VITE_API_BASE_URL` en Vercel apuntando al backend Docker HTTPS (con `JWT_COOKIE_SECURE=true`, `JWT_COOKIE_SAME_SITE=None` y `CORS_ALLOWED_ORIGINS` en el backend).
+  - `vercel.json`: preset Vite, rewrite SPA excluyendo `/robots.txt`, `/assets/`, `/favicon.svg` e `icons.svg`, y cabeceras de seguridad/caché. Configurar `VITE_API_BASE_URL=https://spring-agy-backend-v1-r66k.onrender.com/api` en Vercel (con `JWT_COOKIE_SECURE=true`, `JWT_COOKIE_SAME_SITE=None` y `CORS_ALLOWED_ORIGINS` en el backend).
+  - SEO y rendimiento (Lighthouse): `public/robots.txt`, `<meta name="description">`, `<link rel="icon" href="/favicon.svg">`, carga no bloqueante de fuente `Inter`, `DashboardPage` cargado de forma directa en `/` con alturas mínimas reservadas (CLS) y contraste WCAG AA/AAA en footer y paginación.
   - `Dockerfile` + `nginx.conf` + `.dockerignore`: build multi-etapa Node 22 → Nginx 1.27 Alpine con fallback SPA y `HEALTHCHECK`.
 
 Para probar flujos completos de autenticación y datos reales, el backend Spring Boot debe estar activo en el puerto `8080`.
